@@ -60,3 +60,29 @@ label.check{display:flex;align-items:center;gap:.5rem;font-weight:400;color:var(
   .lateral nav a{white-space:nowrap}
   .marca-chica{margin-bottom:.8rem}
 }
+
+/* Inventario */
+.btn{text-decoration:none;display:inline-block;text-align:center}
+.btn-auto{width:auto}
+.btn-peligro{background:transparent;border:1px solid #f1c4c1;color:var(--error);padding:.45rem .9rem}
+.btn-peligro:hover{background:#fdecea}
+a.kpi{color:inherit;text-decoration:none}
+a.kpi:hover{border-color:var(--primario)}
+.suave{color:var(--suave)}
+.acciones{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.buscador{display:flex;gap:.5rem;flex:1;max-width:520px}
+.buscador input{margin:0!important;flex:1}
+.tabla-contenedor{padding:0;overflow-x:auto}
+.tabla{width:100%;border-collapse:collapse;font-size:.92rem}
+.tabla th,.tabla td{padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--borde);white-space:nowrap}
+.tabla th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--suave);background:#fafbfd}
+.tabla tbody tr:last-child td{border-bottom:0}
+.tabla tbody tr:hover{background:#fafbfd}
+.tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.fila-acciones{display:flex;gap:.4rem;justify-content:flex-end}
+.fila-acciones form{margin:0}
+.etiqueta-baja{display:inline-block;margin-left:.4rem;padding:.1rem .45rem;border-radius:99px;background:#fdecea;color:var(--error);font-size:.75rem;font-weight:600}
+.pie-tabla{font-size:.85rem;margin:.7rem 0 0}
+.formulario{max-width:760px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 1.2rem}
+.botones{display:flex;justify-content:flex-end;gap:.6rem;margin-top:.4rem}

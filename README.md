@@ -30,7 +30,7 @@ cada persona tiene sus propios datos locales.
 
 - [x] Inicio de sesión (un solo usuario administrador)
 - [x] Panel principal y menú de módulos
-- [ ] Inventario y productos
+- [x] Inventario: añadir, editar, quitar y buscar productos (con aviso de stock bajo)
 - [ ] Ventas
 - [ ] Clientes
 - [ ] Compras y proveedores

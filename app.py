@@ -62,6 +62,20 @@ def init_db():
                 ultimo_acceso TEXT
             )"""
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS productos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                codigo TEXT UNIQUE,
+                nombre TEXT NOT NULL,
+                categoria TEXT NOT NULL DEFAULT '',
+                precio REAL NOT NULL DEFAULT 0,
+                costo REAL NOT NULL DEFAULT 0,
+                stock INTEGER NOT NULL DEFAULT 0,
+                stock_minimo INTEGER NOT NULL DEFAULT 0,
+                creado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+                actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
 
 
 def hay_usuarios() -> bool:
@@ -202,7 +216,92 @@ app.jinja_env.globals["MODULOS"] = MODULOS
 @app.route("/panel")
 @login_requerido
 def panel():
-    return render_template("panel.html", activo="panel")
+    total_productos = get_db().execute("SELECT COUNT(*) FROM productos").fetchone()[0]
+    return render_template("panel.html", activo="panel", total_productos=total_productos)
+
+# ---------------------------------------------------------------- inventario
+
+CAMPOS_PRODUCTO = ("codigo", "nombre", "categoria", "precio", "costo", "stock", "stock_minimo")
+
+
+def leer_producto(form) -> tuple[dict, str | None]:
+    """Valida el formulario de producto. Devuelve (datos, error)."""
+    datos = {c: form.get(c, "").strip() for c in CAMPOS_PRODUCTO}
+    if not datos["nombre"]:
+        return datos, "El nombre es obligatorio."
+    try:
+        for c in ("precio", "costo"):
+            datos[c] = round(float((datos[c] or "0").replace(",", ".")), 2)
+        for c in ("stock", "stock_minimo"):
+            datos[c] = int(datos[c] or "0")
+    except ValueError:
+        return datos, "Precio, costo y existencias deben ser números."
+    if min(datos["precio"], datos["costo"], datos["stock"], datos["stock_minimo"]) < 0:
+        return datos, "Los valores numéricos no pueden ser negativos."
+    datos["codigo"] = datos["codigo"] or None
+    return datos, None
+
+
+def obtener_producto(pid: int) -> sqlite3.Row:
+    fila = get_db().execute("SELECT * FROM productos WHERE id = ?", (pid,)).fetchone()
+    if fila is None:
+        abort(404)
+    return fila
+
+
+@app.route("/inventario")
+@login_requerido
+def inventario():
+    q = request.args.get("q", "").strip()
+    sql, args = "SELECT * FROM productos", []
+    if q:
+        sql += " WHERE nombre LIKE ? OR codigo LIKE ? OR categoria LIKE ?"
+        args = [f"%{q}%"] * 3
+    productos = get_db().execute(sql + " ORDER BY nombre COLLATE NOCASE", args).fetchall()
+    return render_template("inventario.html", activo="inventario", productos=productos, q=q)
+
+
+@app.route("/inventario/nuevo", methods=["GET", "POST"])
+@app.route("/inventario/<int:pid>/editar", methods=["GET", "POST"])
+@login_requerido
+def producto_form(pid=None):
+    producto = obtener_producto(pid) if pid else None
+    datos = dict(producto) if producto else {}
+    if request.method == "POST":
+        datos, error = leer_producto(request.form)
+        if not error:
+            db = get_db()
+            try:
+                if producto:
+                    db.execute(
+                        """UPDATE productos SET codigo=?, nombre=?, categoria=?, precio=?, costo=?,
+                           stock=?, stock_minimo=?, actualizado_en=CURRENT_TIMESTAMP WHERE id=?""",
+                        (*[datos[c] for c in CAMPOS_PRODUCTO], pid),
+                    )
+                else:
+                    db.execute(
+                        f"INSERT INTO productos ({', '.join(CAMPOS_PRODUCTO)}) VALUES ({', '.join('?' * len(CAMPOS_PRODUCTO))})",
+                        [datos[c] for c in CAMPOS_PRODUCTO],
+                    )
+                db.commit()
+            except sqlite3.IntegrityError:
+                error = "Ya existe otro producto con ese código."
+            else:
+                flash(f"Producto «{datos['nombre']}» {'actualizado' if producto else 'añadido'}.", "ok")
+                return redirect(url_for("inventario"))
+        flash(error, "error")
+    return render_template("producto_form.html", activo="inventario", producto=producto, datos=datos)
+
+
+@app.route("/inventario/<int:pid>/eliminar", methods=["POST"])
+@login_requerido
+def producto_eliminar(pid):
+    producto = obtener_producto(pid)
+    db = get_db()
+    db.execute("DELETE FROM productos WHERE id = ?", (pid,))
+    db.commit()
+    flash(f"Producto «{producto['nombre']}» eliminado.", "ok")
+    return redirect(url_for("inventario"))
 
 
 @app.route("/modulo/<nombre>")
@@ -211,6 +310,8 @@ def modulo(nombre):
     titulos = {m[0]: m[1] for m in MODULOS}
     if nombre not in titulos or nombre == "panel":
         abort(404)
+    if nombre == "inventario":
+        return redirect(url_for("inventario"))
     return render_template("proximamente.html", activo=nombre, titulo=titulos[nombre])
 
 

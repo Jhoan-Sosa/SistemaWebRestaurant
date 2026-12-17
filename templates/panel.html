@@ -5,7 +5,7 @@
 <p class="saludo">Hola, {{ session.nombre }}. Este es el resumen de tu negocio.</p>
 <div class="kpis">
   <div class="kpi"><span>Ventas de hoy</span><strong>$0</strong></div>
-  <div class="kpi"><span>Productos</span><strong>0</strong></div>
+  <a class="kpi" href="{{ url_for('inventario') }}"><span>Productos</span><strong>{{ total_productos }}</strong></a>
   <div class="kpi"><span>Clientes</span><strong>0</strong></div>
   <div class="kpi"><span>Por cobrar</span><strong>$0</strong></div>
 </div>

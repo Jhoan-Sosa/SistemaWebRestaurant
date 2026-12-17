@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% set titulo = 'Editar producto' if producto else 'Nuevo producto' %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block pagina %}
+<div class="tarjeta formulario">
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="rejilla">
+      <label>Nombre *<input name="nombre" value="{{ datos.nombre or '' }}" required autofocus maxlength="120"></label>
+      <label>Código / SKU<input name="codigo" value="{{ datos.codigo or '' }}" maxlength="40" placeholder="Opcional"></label>
+      <label>Categoría<input name="categoria" value="{{ datos.categoria or '' }}" maxlength="60" placeholder="Opcional"></label>
+      <label>Costo<input name="costo" type="number" step="0.01" min="0" value="{{ datos.costo if datos.costo is not none else 0 }}"></label>
+      <label>Precio de venta<input name="precio" type="number" step="0.01" min="0" value="{{ datos.precio if datos.precio is not none else 0 }}"></label>
+      <label>Existencias<input name="stock" type="number" step="1" min="0" value="{{ datos.stock if datos.stock is not none else 0 }}"></label>
+      <label>Stock mínimo (aviso)<input name="stock_minimo" type="number" step="1" min="0" value="{{ datos.stock_minimo if datos.stock_minimo is not none else 0 }}"></label>
+    </div>
+    <div class="botones">
+      <a class="btn btn-secundario" href="{{ url_for('inventario') }}">Cancelar</a>
+      <button class="btn btn-primario btn-auto">{{ 'Guardar cambios' if producto else 'Añadir producto' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

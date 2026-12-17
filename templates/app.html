@@ -5,7 +5,7 @@
     <div class="marca marca-chica"><div class="logo">G</div><strong>Gestor</strong></div>
     <nav>
       {% for clave, nombre, icono in MODULOS %}
-        <a href="{{ url_for('panel') if clave == 'panel' else url_for('modulo', nombre=clave) }}"
+        <a href="{{ url_for(clave) if clave in ('panel', 'inventario') else url_for('modulo', nombre=clave) }}"
            class="{{ 'activo' if activo == clave }}">
           <svg viewBox="0 0 24 24"><path d="{{ icono }}"/></svg>{{ nombre }}
         </a>
