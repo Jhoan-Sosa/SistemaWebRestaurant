@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="layout">
+  <aside class="lateral">
+    <div class="marca marca-chica"><div class="logo">G</div><strong>Gestor</strong></div>
+    <nav>
+      {% for clave, nombre, icono in MODULOS %}
+        <a href="{{ url_for('panel') if clave == 'panel' else url_for('modulo', nombre=clave) }}"
+           class="{{ 'activo' if activo == clave }}">
+          <svg viewBox="0 0 24 24"><path d="{{ icono }}"/></svg>{{ nombre }}
+        </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <div class="principal">
+    <header class="barra">
+      <h1>{% block encabezado %}{% endblock %}</h1>
+      <div class="usuario">
+        <span>{{ session.nombre }}</span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-secundario">Cerrar sesión</button>
+        </form>
+      </div>
+    </header>
+    <section class="zona">
+      {% include "_mensajes.html" %}
+      {% block pagina %}{% endblock %}
+    </section>
+  </div>
+</div>
+{% endblock %}

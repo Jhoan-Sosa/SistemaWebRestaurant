@@ -1,0 +1,14 @@
+# Datos locales: base de datos y clave secreta (nunca subir a GitHub)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor / sistema
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
