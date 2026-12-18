@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
 import { authGuard, noAuthGuard, setupGuard } from './guards/auth.guard';
-import { LoginComponent }  from './components/login/login.component';
-import { SetupComponent }  from './components/setup/setup.component';
-import { LayoutComponent } from './components/layout/layout.component';
-import { PanelComponent }  from './components/panel/panel.component';
-import { ModuloComponent } from './components/modulo/modulo.component';
+import { LoginComponent }   from './components/login/login.component';
+import { SetupComponent }   from './components/setup/setup.component';
+import { LayoutComponent }  from './components/layout/layout.component';
+import { PanelComponent }   from './components/panel/panel.component';
+import { ModuloComponent }  from './components/modulo/modulo.component';
+import { VentasComponent }  from './components/ventas/ventas.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'panel', pathMatch: 'full' },
@@ -19,8 +20,9 @@ export const routes: Routes = [
     component: LayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'panel',           component: PanelComponent },
-      { path: 'modulo/:nombre',  component: ModuloComponent },
+      { path: 'panel',          component: PanelComponent  },
+      { path: 'ventas',         component: VentasComponent },   // RF-05
+      { path: 'modulo/:nombre', component: ModuloComponent },
     ],
   },
 

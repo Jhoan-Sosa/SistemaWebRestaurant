@@ -49,11 +49,16 @@ export class ApiService {
   private cacheTs = 0;
   private readonly CACHE_TTL = 5000; // 5 segundos
 
-  private headers(): HttpHeaders {
+  /** Headers con CSRF — usados internamente y por otros servicios (ej. VentasService). */
+  csrfHeaders(): HttpHeaders {
     return new HttpHeaders({
       'Content-Type': 'application/json',
       'X-CSRF-Token': this.csrfToken,
     });
+  }
+
+  private headers(): HttpHeaders {
+    return this.csrfHeaders();
   }
 
   /** Siempre llamar PRIMERO para obtener el token CSRF y el estado del sistema. */

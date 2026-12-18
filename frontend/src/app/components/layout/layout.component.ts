@@ -18,7 +18,7 @@ import { ApiService, Modulo } from '../../services/api.service';
         </div>
         <nav>
           <a *ngFor="let m of modulos"
-             [routerLink]="m.clave === 'panel' ? ['/panel'] : ['/modulo', m.clave]"
+             [routerLink]="rutaModulo(m.clave)"
              routerLinkActive="activo"
              [routerLinkActiveOptions]="{ exact: m.clave === 'panel' }">
             <svg viewBox="0 0 24 24"><path [attr.d]="m.icono"/></svg>
@@ -53,12 +53,19 @@ export class LayoutComponent implements OnInit {
   modulos: Modulo[] = [];
   nombreUsuario     = '';
 
+  rutaModulo(clave: string): string[] {
+    if (clave === 'panel')  return ['/panel'];
+    if (clave === 'ventas') return ['/ventas'];
+    return ['/modulo', clave];
+  }
+
   get tituloActual(): string {
-    const url  = this.router.url;
-    const found = this.modulos.find((m) =>
-      url.includes(m.clave === 'panel' ? '/panel' : `/modulo/${m.clave}`)
-    );
-    return found?.nombre ?? 'Panel';
+    const url = this.router.url;
+    if (url.startsWith('/panel'))  return this.modulos.find(m => m.clave === 'panel')?.nombre  ?? 'Panel';
+    if (url.startsWith('/ventas')) return this.modulos.find(m => m.clave === 'ventas')?.nombre ?? 'Ventas';
+    const match = url.match(/\/modulo\/([^/?]+)/);
+    if (match) return this.modulos.find(m => m.clave === match![1])?.nombre ?? match![1];
+    return 'Panel';
   }
 
   async ngOnInit() {
