@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block contenido %}
+<main class="auth-tarjeta">
+  <div class="marca">
+    <div class="logo">G</div>
+    <div><h1>Gestor</h1><p>Administración para tu negocio</p></div>
+  </div>
+  <h2>Iniciar sesión</h2>
+  {% include "_mensajes.html" %}
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Usuario
+      <input name="usuario" required autofocus autocomplete="username">
+    </label>
+    <label>Contraseña
+      <input name="password" type="password" required autocomplete="current-password">
+    </label>
+    <label class="check"><input type="checkbox" name="recordar"> Mantener sesión iniciada</label>
+    <button type="submit" class="btn btn-primario">Entrar</button>
+  </form>
+</main>
+{% endblock %}

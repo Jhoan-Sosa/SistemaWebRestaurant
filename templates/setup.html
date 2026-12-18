@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración inicial{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block contenido %}
+<main class="auth-tarjeta">
+  <div class="marca">
+    <div class="logo">G</div>
+    <div><h1>Gestor</h1><p>Configuración inicial</p></div>
+  </div>
+  <h2>Crea tu cuenta de administrador</h2>
+  <p class="ayuda">Esta pantalla solo aparece una vez. Después, el sistema pedirá iniciar sesión.</p>
+  {% include "_mensajes.html" %}
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Tu nombre <input name="nombre" required autofocus></label>
+    <label>Usuario <input name="usuario" required autocomplete="username"></label>
+    <label>Contraseña (mín. 8 caracteres)
+      <input name="password" type="password" minlength="8" required autocomplete="new-password">
+    </label>
+    <label>Repite la contraseña
+      <input name="password2" type="password" minlength="8" required autocomplete="new-password">
+    </label>
+    <button type="submit" class="btn btn-primario">Crear cuenta</button>
+  </form>
+</main>
+{% endblock %}

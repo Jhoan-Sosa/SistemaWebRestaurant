@@ -1,0 +1,9 @@
+{% extends "app.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block pagina %}
+<div class="tarjeta vacia">
+  <h3>Módulo en construcción</h3>
+  <p>El módulo de {{ titulo | lower }} todavía no está disponible.</p>
+</div>
+{% endblock %}
