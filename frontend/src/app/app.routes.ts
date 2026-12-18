@@ -1,0 +1,28 @@
+import { Routes } from '@angular/router';
+import { authGuard, noAuthGuard, setupGuard } from './guards/auth.guard';
+import { LoginComponent }  from './components/login/login.component';
+import { SetupComponent }  from './components/setup/setup.component';
+import { LayoutComponent } from './components/layout/layout.component';
+import { PanelComponent }  from './components/panel/panel.component';
+import { ModuloComponent } from './components/modulo/modulo.component';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'panel', pathMatch: 'full' },
+
+  // Sin autenticación
+  { path: 'setup', component: SetupComponent, canActivate: [setupGuard] },
+  { path: 'login', component: LoginComponent, canActivate: [noAuthGuard] },
+
+  // Rutas protegidas (dentro del layout con sidebar)
+  {
+    path: '',
+    component: LayoutComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: 'panel',           component: PanelComponent },
+      { path: 'modulo/:nombre',  component: ModuloComponent },
+    ],
+  },
+
+  { path: '**', redirectTo: 'panel' },
+];
