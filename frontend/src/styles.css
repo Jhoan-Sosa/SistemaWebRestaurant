@@ -232,3 +232,68 @@ label.check {
   .lateral nav a { white-space: nowrap }
   .marca-chica   { margin-bottom: .8rem }
 }
+
+/* ================================================
+   Módulos de gestión (Inventario, Clientes)
+   Clases compartidas con prefijo m- para no duplicar estilos por componente
+   ================================================ */
+.m-tabs { display: flex; gap: .4rem; margin-bottom: 1.2rem; border-bottom: 2px solid var(--borde); padding-bottom: .5rem; flex-wrap: wrap }
+.m-tab { background: none; border: 0; cursor: pointer; padding: .45rem .9rem; border-radius: 6px; font: inherit; font-size: .9rem; color: var(--suave) }
+.m-tab:hover { color: var(--texto); background: var(--fondo) }
+.m-tab.activo { background: var(--primario); color: #fff }
+.m-insignia { display: inline-block; min-width: 1.3rem; padding: 0 .35rem; margin-left: .3rem; border-radius: 999px; background: var(--error); color: #fff; font-size: .75rem; text-align: center }
+
+.m-barra { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem }
+.m-barra .m-espacio { flex: 1 }
+.m-barra input, .m-barra select { padding: .45rem .6rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; font-size: .9rem; background: #fff }
+.m-check { display: flex; align-items: center; gap: .35rem; font-size: .88rem; color: var(--suave) }
+
+.m-tabla-envoltura { overflow-x: auto }
+.m-tabla { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--superficie) }
+.m-tabla th { text-align: left; padding: .6rem .7rem; border-bottom: 2px solid var(--borde); font-weight: 600; white-space: nowrap }
+.m-tabla td { padding: .55rem .7rem; border-bottom: 1px solid var(--borde); vertical-align: middle }
+.m-tabla tr.m-inactivo td { opacity: .5 }
+.m-tabla tr.m-seleccionado td { background: #eef3ff }
+.m-tabla tr.m-clic { cursor: pointer }
+.m-tabla tr.m-clic:hover td { background: var(--fondo) }
+.m-der { text-align: right }
+.m-nowrap { white-space: nowrap }
+.m-vacio { text-align: center; padding: 2rem; color: var(--suave) }
+
+.m-etiqueta { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap }
+.m-ok      { background: #dcfce7; color: #15803d }
+.m-alerta  { background: #fee2e2; color: #b91c1c }
+.m-aviso   { background: #fef3c7; color: #92400e }
+.m-neutro  { background: #eef1f6; color: var(--suave) }
+.m-entrada { color: var(--ok); font-weight: 600 }
+.m-salida  { color: var(--error); font-weight: 600 }
+
+.m-btn { border: 0; border-radius: 6px; padding: .45rem .9rem; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer }
+.m-btn:disabled { opacity: .55; cursor: not-allowed }
+.m-btn-primario { background: var(--primario); color: #fff }
+.m-btn-primario:hover:not(:disabled) { background: var(--primario-osc) }
+.m-btn-secundario { background: transparent; border: 1px solid var(--borde); color: var(--texto) }
+.m-btn-secundario:hover:not(:disabled) { background: var(--fondo) }
+.m-btn-peligro { background: #fee2e2; color: #b91c1c }
+.m-btn-sm { padding: .25rem .6rem; font-size: .8rem; margin-right: .3rem }
+
+.m-tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.2rem; margin-bottom: 1rem }
+.m-tarjeta h3 { font-size: 1rem; margin-bottom: .9rem }
+.m-columnas { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start }
+.m-columnas > * { flex: 1; min-width: 300px }
+
+.m-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem }
+.m-form label { display: flex; flex-direction: column; gap: .3rem; font-size: .84rem; font-weight: 600; margin: 0 }
+.m-form .m-ancho { grid-column: 1 / -1 }
+.m-form input, .m-form select, .m-form textarea {
+  padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; font-size: .9rem; background: #fff; margin: 0
+}
+.m-form input:focus, .m-form select:focus, .m-form textarea:focus { outline: 2px solid var(--primario); outline-offset: -1px; border-color: transparent }
+.m-form small { font-weight: 400; color: var(--suave) }
+.m-acciones { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap }
+
+.m-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1rem }
+.m-dato { background: var(--fondo); border-radius: 8px; padding: .7rem .9rem }
+.m-dato span { display: block; font-size: .8rem; color: var(--suave) }
+.m-dato strong { display: block; font-size: 1.15rem; margin-top: .15rem }
+.m-dato.m-deuda strong { color: var(--error) }

@@ -5,6 +5,8 @@ configurar seguridad (CSRF, sesiones, CORS) y definir los endpoints
 de autenticación y navegación.
 
 La lógica de ventas (RF-05) vive en ventas_rutas.py y sus módulos auxiliares.
+Inventario y productos: inventario_rutas.py (+ compras_rutas.py para entradas).
+Clientes (RF-07): clientes_rutas.py.
 La conexión a BD (PostgreSQL/Neon) se gestiona en db.py.
 """
 import os
@@ -21,7 +23,15 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from auth import login_requerido
 from db import get_db
 from ventas_rutas import ventas_bp
+from inventario_rutas import inventario_bp
+from compras_rutas import compras_bp
+from clientes_rutas import clientes_bp
+from panel_indicadores import calcular_kpis
 import ventas_modelo
+import productos_modelo
+import inventario_modelo
+import compras_modelo
+import clientes_modelo
 
 # ---- configuración ---------------------------------------------------
 
@@ -53,6 +63,9 @@ app.config.update(
 
 CORS(app, origins=[FRONTEND_ORIGIN], supports_credentials=True)
 app.register_blueprint(ventas_bp)
+app.register_blueprint(inventario_bp)
+app.register_blueprint(compras_bp)
+app.register_blueprint(clientes_bp)
 
 # ---- BD: teardown por request ----------------------------------------
 
@@ -151,8 +164,10 @@ MODULOS = [
      "icono": "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"},
 ]
 
-# 'ventas' tiene su propio blueprint; los demás usan el placeholder /api/modulo/<nombre>
-MODULOS_VALIDOS = {m["clave"] for m in MODULOS if m["clave"] not in ("panel", "ventas")}
+# Módulos con implementación propia (blueprint + componente Angular).
+# Los demás siguen usando el placeholder /api/modulo/<nombre> ("próximamente").
+MODULOS_IMPLEMENTADOS = ("panel", "ventas", "inventario", "clientes")
+MODULOS_VALIDOS = {m["clave"] for m in MODULOS if m["clave"] not in MODULOS_IMPLEMENTADOS}
 
 # ---- endpoints principales -------------------------------------------
 
@@ -232,12 +247,7 @@ def panel():
     return jsonify({
         "nombre":  session.get("nombre"),
         "modulos": MODULOS,
-        "kpis": {
-            "ventas_hoy": 0,
-            "productos":  0,
-            "clientes":   0,
-            "por_cobrar": 0,
-        },
+        "kpis":    calcular_kpis(get_db().cursor()),
     })
 
 
@@ -257,8 +267,13 @@ def modulo(nombre):
 
 # ---- arranque --------------------------------------------------------
 
+# Orden obligatorio: usuarios → productos/ventas → tablas que los referencian.
 init_db()
 ventas_modelo.init_ventas()
+productos_modelo.init_productos()
+inventario_modelo.init_inventario()
+compras_modelo.init_compras()
+clientes_modelo.init_clientes()
 
 if __name__ == "__main__":
     puerto = int(os.environ.get("PORT", 5000))

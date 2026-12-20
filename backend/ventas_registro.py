@@ -9,12 +9,14 @@ Flujo:
   2. Calcular totales y número de venta único.
   3. INSERT en ventas (cabecera).
   4. INSERT en detalle_ventas (una fila por ítem).
-  5. UPDATE stock en productos.
-  6. COMMIT.
+  5. SALIDA de stock por ítem (inventario_movimientos → kardex).
+  6. Vínculo con el cliente y pago inicial, si se envió cliente_id (RF-07).
+  7. COMMIT.
 """
 import secrets
 from datetime import datetime
 
+from clientes_ventas import vincular_venta_cliente
 from ventas_calculos import calcular_subtotal_item, calcular_totales
 from ventas_inventario import descontar_stock, verificar_stock
 
@@ -83,7 +85,8 @@ def crear_venta(db, usuario_id: int, data: dict) -> dict:
             ),
         )
 
-    descontar_stock(cur, items)
+    descontar_stock(cur, items, venta_id, usuario_id, numero)
+    cliente = vincular_venta_cliente(cur, venta_id, totales["total"], data, usuario_id)
     db.commit()
 
-    return {"id": venta_id, "numero": numero, **totales}
+    return {"id": venta_id, "numero": numero, **totales, "cliente": cliente}

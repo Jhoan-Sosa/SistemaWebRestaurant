@@ -4,6 +4,7 @@ Responsabilidad: verificar que los datos enviados por el cliente sean correctos
 antes de pasarlos a la lógica de negocio o a la base de datos.
 No hace consultas a BD; sólo valida tipos, rangos y campos requeridos.
 """
+from clientes_ventas import validar_datos_cliente_venta
 from ventas_metodo_pago import METODOS_PAGO
 
 
@@ -31,7 +32,8 @@ def validar_nueva_venta(data: dict) -> str | None:
         if err:
             return err
 
-    return None
+    # Campos opcionales de RF-07: cliente_id, condicion_pago, monto_inicial
+    return validar_datos_cliente_venta(data)
 
 
 def _validar_item(item: dict, pos: int) -> str | None:
@@ -53,19 +55,5 @@ def _validar_item(item: dict, pos: int) -> str | None:
     return None
 
 
-def validar_nuevo_producto(data: dict) -> str | None:
-    """Valida los datos para crear un producto en el catálogo."""
-    if not data.get("codigo", "").strip():
-        return "El campo 'codigo' es obligatorio."
-    if not data.get("nombre", "").strip():
-        return "El campo 'nombre' es obligatorio."
-
-    precio = data.get("precio_unitario")
-    if precio is None or not isinstance(precio, (int, float)) or precio < 0:
-        return "'precio_unitario' debe ser un número >= 0."
-
-    stock = data.get("stock", 0)
-    if not isinstance(stock, (int, float)) or stock < 0:
-        return "'stock' debe ser un número entero >= 0."
-
-    return None
+# validar_nuevo_producto se trasladó a productos_validaciones.validar_producto
+# (Gestión de inventario), junto con los endpoints de /api/productos.

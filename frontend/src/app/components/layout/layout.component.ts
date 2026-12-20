@@ -53,16 +53,17 @@ export class LayoutComponent implements OnInit {
   modulos: Modulo[] = [];
   nombreUsuario     = '';
 
+  /** Módulos con componente propio; el resto usa el placeholder /modulo/:nombre. */
+  private readonly implementados = ['panel', 'ventas', 'inventario', 'clientes'];
+
   rutaModulo(clave: string): string[] {
-    if (clave === 'panel')  return ['/panel'];
-    if (clave === 'ventas') return ['/ventas'];
-    return ['/modulo', clave];
+    return this.implementados.includes(clave) ? ['/' + clave] : ['/modulo', clave];
   }
 
   get tituloActual(): string {
     const url = this.router.url;
-    if (url.startsWith('/panel'))  return this.modulos.find(m => m.clave === 'panel')?.nombre  ?? 'Panel';
-    if (url.startsWith('/ventas')) return this.modulos.find(m => m.clave === 'ventas')?.nombre ?? 'Ventas';
+    const propio = this.implementados.find(c => url.startsWith('/' + c));
+    if (propio) return this.modulos.find(m => m.clave === propio)?.nombre ?? propio;
     const match = url.match(/\/modulo\/([^/?]+)/);
     if (match) return this.modulos.find(m => m.clave === match![1])?.nombre ?? match![1];
     return 'Panel';

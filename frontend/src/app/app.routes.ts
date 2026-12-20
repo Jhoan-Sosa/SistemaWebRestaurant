@@ -6,6 +6,8 @@ import { LayoutComponent }  from './components/layout/layout.component';
 import { PanelComponent }   from './components/panel/panel.component';
 import { ModuloComponent }  from './components/modulo/modulo.component';
 import { VentasComponent }  from './components/ventas/ventas.component';
+import { InventarioComponent } from './components/inventario/inventario.component';
+import { ClientesComponent }   from './components/clientes/clientes.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'panel', pathMatch: 'full' },
@@ -22,6 +24,8 @@ export const routes: Routes = [
     children: [
       { path: 'panel',          component: PanelComponent  },
       { path: 'ventas',         component: VentasComponent },   // RF-05
+      { path: 'inventario',     component: InventarioComponent }, // Inventario y productos
+      { path: 'clientes',       component: ClientesComponent },   // RF-07
       { path: 'modulo/:nombre', component: ModuloComponent },
     ],
   },

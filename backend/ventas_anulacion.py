@@ -5,8 +5,13 @@ de forma atómica. El commit/rollback es responsabilidad del llamador (ventas_ru
 
 Restricciones:
   - Sólo se pueden anular ventas en estado 'activa'.
-  - Al anular, se restaura el stock de todos los productos del detalle.
+  - Al anular, se restaura el stock de todos los productos del detalle
+    (entradas 'anulacion_venta' en el kardex).
+  - Si la venta tenía cliente (RF-07), su saldo se recalcula solo: la venta
+    anulada deja de sumar. Se informa el monto ya pagado para devolverlo.
+  - La fila de la venta se bloquea (FOR UPDATE) para evitar doble anulación.
 """
+from clientes_ventas import info_anulacion_cliente
 from ventas_inventario import revertir_stock
 
 
@@ -17,14 +22,15 @@ def anular_venta(db, venta_id: int, usuario_id: int) -> dict:
     """
     cur = db.cursor()
 
-    cur.execute("SELECT id, estado, numero FROM ventas WHERE id = %s", (venta_id,))
+    cur.execute("SELECT id, estado, numero FROM ventas WHERE id = %s FOR UPDATE", (venta_id,))
     venta = cur.fetchone()
     if not venta:
         raise ValueError("Venta no encontrada.")
     if venta["estado"] == "anulada":
         raise ValueError(f"La venta {venta['numero']} ya está anulada.")
 
-    revertir_stock(cur, venta_id)
+    revertir_stock(cur, venta_id, usuario_id, venta["numero"])
+    cliente = info_anulacion_cliente(cur, venta_id)
 
     cur.execute(
         """UPDATE ventas
@@ -34,4 +40,5 @@ def anular_venta(db, venta_id: int, usuario_id: int) -> dict:
     )
     db.commit()
 
-    return {"ok": True, "id": venta_id, "numero": venta["numero"], "estado": "anulada"}
+    return {"ok": True, "id": venta_id, "numero": venta["numero"], "estado": "anulada",
+            "cliente": cliente}

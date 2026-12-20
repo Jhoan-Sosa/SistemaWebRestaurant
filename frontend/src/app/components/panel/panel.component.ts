@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../services/api.service';
 
@@ -8,19 +9,20 @@ interface Kpis {
   productos:  number;
   clientes:   number;
   por_cobrar: number;
+  stock_bajo?: number;
 }
 
 @Component({
   selector: 'app-panel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <p class="saludo">Hola, {{ nombre }}. Este es el resumen de tu negocio.</p>
 
     <div class="kpis">
       <div class="kpi">
         <span>Ventas de hoy</span>
-        <strong>{{ kpis.ventas_hoy | currency:'$':'symbol':'1.0-0' }}</strong>
+        <strong>S/ {{ kpis.ventas_hoy | number:'1.2-2' }}</strong>
       </div>
       <div class="kpi">
         <span>Productos</span>
@@ -32,13 +34,18 @@ interface Kpis {
       </div>
       <div class="kpi">
         <span>Por cobrar</span>
-        <strong>{{ kpis.por_cobrar | currency:'$':'symbol':'1.0-0' }}</strong>
+        <strong>S/ {{ kpis.por_cobrar | number:'1.2-2' }}</strong>
       </div>
+    </div>
+
+    <div class="alerta alerta-error" *ngIf="(kpis.stock_bajo ?? 0) > 0">
+      Hay {{ kpis.stock_bajo }} producto(s) con stock bajo.
+      <a routerLink="/inventario">Revisar inventario →</a>
     </div>
 
     <div class="tarjeta vacia">
       <h3>Todo listo para empezar</h3>
-      <p>Los módulos del menú lateral se irán activando a medida que los construyamos.</p>
+      <p>Ventas, Inventario y Clientes ya están disponibles. Los demás módulos se irán activando.</p>
     </div>
   `,
 })

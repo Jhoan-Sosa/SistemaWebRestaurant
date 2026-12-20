@@ -1,10 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  VentasService, Venta, Producto, NuevoProducto,
+  VentasService, Venta, Producto,
 } from '../../services/ventas.service';
+import { ClientesService } from '../../services/clientes.service';
+import { Cliente } from '../../models/clientes.models';
 
 interface ItemForm {
   producto_id: number;
@@ -18,7 +21,7 @@ interface ItemForm {
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   styles: [`
     .v-tabs { display: flex; gap: .5rem; margin-bottom: 1.25rem; border-bottom: 2px solid var(--color-borde, #e5e7eb); padding-bottom: .5rem; flex-wrap: wrap; }
     .v-tab { background: none; border: none; cursor: pointer; padding: .45rem .9rem; border-radius: 6px 6px 0 0; font-size: .9rem; color: inherit; opacity: .65; }
@@ -41,6 +44,7 @@ interface ItemForm {
     .v-estado { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
     .v-estado-activa  { background: #dcfce7; color: #15803d; }
     .v-estado-anulada { background: #fee2e2; color: #b91c1c; }
+    .v-estado-credito { background: #fef3c7; color: #92400e; }
 
     .v-acciones { white-space: nowrap; }
     .v-text-right { text-align: right; }
@@ -95,7 +99,7 @@ interface ItemForm {
     <div class="v-tabs">
       <button class="v-tab" [class.activo]="vista==='lista'"     (click)="ir('lista')">Ventas</button>
       <button class="v-tab" [class.activo]="vista==='crear'"     (click)="ir('crear')">+ Nueva venta</button>
-      <button class="v-tab" [class.activo]="vista==='productos'" (click)="ir('productos')">Productos</button>
+      <a class="v-tab" routerLink="/inventario" title="La gestión de productos está en Inventario">Productos →</a>
     </div>
 
     <!-- MENSAJES -->
@@ -123,7 +127,7 @@ interface ItemForm {
         <thead>
           <tr>
             <th>Número</th><th>Fecha</th><th>Total (S/)</th>
-            <th>Pago</th><th>Estado</th><th>Cajero</th><th>Acciones</th>
+            <th>Pago</th><th>Cliente</th><th>Estado</th><th>Cajero</th><th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -132,6 +136,7 @@ interface ItemForm {
             <td>{{ v.fecha | date:'dd/MM/yy HH:mm' }}</td>
             <td>{{ v.total | number:'1.2-2' }}</td>
             <td>{{ etiqueta(v.metodo_pago) }}</td>
+            <td>{{ v.cliente_nombre || '—' }}<span *ngIf="v.condicion_pago==='credito'" class="v-estado v-estado-credito" style="margin-left:.3rem">crédito</span></td>
             <td><span [class]="'v-estado v-estado-' + v.estado">{{ v.estado }}</span></td>
             <td>{{ v.cajero }}</td>
             <td class="v-acciones">
@@ -155,6 +160,7 @@ interface ItemForm {
           <span>{{ ventaDetalle.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
           <span>Cajero: {{ ventaDetalle.cajero }}</span>
           <span>Pago: {{ etiqueta(ventaDetalle.metodo_pago) }}</span>
+          <span *ngIf="ventaDetalle.cliente_nombre">Cliente: {{ ventaDetalle.cliente_nombre }} ({{ ventaDetalle.condicion_pago }})</span>
           <span *ngIf="ventaDetalle.notas">Notas: {{ ventaDetalle.notas }}</span>
         </div>
         <table class="v-tabla">
@@ -258,6 +264,32 @@ interface ItemForm {
           </div>
 
           <div class="v-form-fila">
+            <label>Cliente (opcional)
+              <select [(ngModel)]="clienteId" (ngModelChange)="onCliente()">
+                <option [ngValue]="null">— Venta sin cliente —</option>
+                <option *ngFor="let c of clientes" [ngValue]="c.id">
+                  {{ c.nombre }}{{ c.saldo_pendiente > 0 ? ' · debe S/ ' + (c.saldo_pendiente | number:'1.2-2') : '' }}
+                </option>
+              </select>
+            </label>
+          </div>
+
+          <div class="v-form-fila v-form-inline" *ngIf="clienteId">
+            <label>Condición
+              <select [(ngModel)]="condicionPago">
+                <option value="contado">Contado</option>
+                <option value="credito">Crédito (queda saldo)</option>
+              </select>
+            </label>
+            <label *ngIf="condicionPago==='credito'">Pago inicial (S/)
+              <input type="number" [(ngModel)]="montoInicial" min="0" step="0.01" [max]="total">
+            </label>
+          </div>
+          <p *ngIf="clienteId && condicionPago==='credito'" style="font-size:.82rem;opacity:.75;margin:-.3rem 0 .75rem">
+            Saldo que quedará pendiente: S/ {{ saldoCredito | number:'1.2-2' }}
+          </p>
+
+          <div class="v-form-fila">
             <label>Método de pago *
               <select [(ngModel)]="metodoPago">
                 <option value="">— Seleccionar —</option>
@@ -288,68 +320,12 @@ interface ItemForm {
       </div>
     </ng-container>
 
-    <!-- ===================== PRODUCTOS ===================== -->
-    <ng-container *ngIf="vista==='productos'">
-      <div class="v-dos-col">
-        <!-- formulario -->
-        <div class="v-izq">
-          <p class="v-seccion-titulo">Agregar producto al catálogo</p>
-          <form (ngSubmit)="crearProducto()">
-            <div class="v-form-fila v-form-inline">
-              <label>Código *
-                <input [(ngModel)]="nuevo.codigo" name="codigo" required>
-              </label>
-              <label>Nombre *
-                <input [(ngModel)]="nuevo.nombre" name="nombre" required>
-              </label>
-            </div>
-            <div class="v-form-fila v-form-inline">
-              <label>Precio unit. (S/) *
-                <input type="number" [(ngModel)]="nuevo.precio_unitario" name="precio" min="0" step="0.01" required>
-              </label>
-              <label>Stock inicial
-                <input type="number" [(ngModel)]="nuevo.stock" name="stock" min="0">
-              </label>
-              <label>Categoría
-                <input [(ngModel)]="nuevo.categoria" name="cat">
-              </label>
-            </div>
-            <div class="v-form-fila">
-              <label>Descripción
-                <input [(ngModel)]="nuevo.descripcion" name="desc">
-              </label>
-            </div>
-            <button type="submit" class="v-btn v-btn-primario" [disabled]="cargando">
-              Guardar producto
-            </button>
-          </form>
-        </div>
-
-        <!-- tabla de productos -->
-        <div class="v-der" style="flex:2;min-width:280px">
-          <p class="v-seccion-titulo">Catálogo ({{ productos.length }} productos)</p>
-          <p *ngIf="productos.length === 0" class="v-vacio">Sin productos registrados.</p>
-          <table *ngIf="productos.length > 0" class="v-tabla">
-            <thead><tr><th>Código</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Cat.</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let p of productos">
-                <td>{{ p.codigo }}</td>
-                <td>{{ p.nombre }}</td>
-                <td>S/ {{ p.precio_unitario | number:'1.2-2' }}</td>
-                <td [class.v-stock-bajo]="p.stock < 5">{{ p.stock }}</td>
-                <td>{{ p.categoria }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ng-container>
   `,
 })
 export class VentasComponent implements OnInit {
   private svc = inject(VentasService);
 
-  vista: 'lista' | 'crear' | 'productos' = 'lista';
+  vista: 'lista' | 'crear' = 'lista';
   cargando = false;
   error    = '';
   exito    = '';
@@ -368,8 +344,12 @@ export class VentasComponent implements OnInit {
   metodoPago       = '';
   notas            = '';
 
-  // nuevo producto
-  nuevo: NuevoProducto = { codigo: '', nombre: '', precio_unitario: 0, stock: 0, categoria: 'general', descripcion: '' };
+  // cliente (RF-07)
+  private clientesSvc = inject(ClientesService);
+  clientes: Cliente[] = [];
+  clienteId: number | null = null;
+  condicionPago: 'contado' | 'credito' = 'contado';
+  montoInicial = 0;
 
   // ---- computed ----
 
@@ -381,8 +361,14 @@ export class VentasComponent implements OnInit {
     return Math.max(0, +(this.subtotal - this.descuentoGlobal).toFixed(2));
   }
 
+  get saldoCredito(): number {
+    return Math.max(0, +(this.total - (this.montoInicial || 0)).toFixed(2));
+  }
+
   get puedoRegistrar(): boolean {
-    return this.items.length > 0 && !!this.metodoPago && this.total >= 0;
+    const creditoValido = !(this.clienteId && this.condicionPago === 'credito')
+      || ((this.montoInicial || 0) >= 0 && (this.montoInicial || 0) < this.total);
+    return this.items.length > 0 && !!this.metodoPago && this.total >= 0 && creditoValido;
   }
 
   // ---- ciclo de vida ----
@@ -393,13 +379,13 @@ export class VentasComponent implements OnInit {
 
   // ---- navegación ----
 
-  ir(vista: 'lista' | 'crear' | 'productos') {
+  ir(vista: 'lista' | 'crear') {
     this.vista = vista;
     this.error = '';
     this.exito = '';
     this.ventaDetalle = null;
     if (vista === 'lista')    this.cargarVentas();
-    if (vista !== 'lista')    this.cargarProductos();
+    if (vista === 'crear') { this.cargarProductos(); this.cargarClientes(); }
   }
 
   // ---- lista ----
@@ -431,15 +417,18 @@ export class VentasComponent implements OnInit {
   }
 
   confirmarAnular(v: Venta) {
-    if (!confirm(`¿Anular la venta ${v.numero}?\nSe restaurará el stock de los productos.`)) return;
+    const extra = v.condicion_pago === 'credito' ? '\nEl saldo pendiente del cliente se recalculará.' : '';
+    if (!confirm(`¿Anular la venta ${v.numero}?\nSe restaurará el stock de los productos.${extra}`)) return;
     this.anular(v);
   }
 
   async anular(v: Venta) {
     this.cargando = true;
     try {
-      await firstValueFrom(this.svc.anularVenta(v.id));
-      this.exito = `Venta ${v.numero} anulada. Stock restaurado.`;
+      const r = await firstValueFrom(this.svc.anularVenta(v.id));
+      const devolver = r.cliente?.pagos_a_devolver;
+      this.exito = `Venta ${v.numero} anulada. Stock restaurado.`
+        + (devolver ? ` El cliente ${r.cliente!.cliente_nombre} había pagado S/ ${devolver.toFixed(2)}: devuélvelo.` : '');
       this.ventaDetalle = null;
       await this.cargarVentas();
     } catch (e: any) {
@@ -455,6 +444,16 @@ export class VentasComponent implements OnInit {
     try {
       this.productos = await firstValueFrom(this.svc.getProductos());
     } catch { /* silent: puede fallar si aún no hay productos */ }
+  }
+
+  async cargarClientes() {
+    try {
+      this.clientes = await firstValueFrom(this.clientesSvc.listar());
+    } catch { /* la venta puede registrarse sin cliente */ }
+  }
+
+  onCliente() {
+    if (!this.clienteId) { this.condicionPago = 'contado'; this.montoInicial = 0; }
   }
 
   onSelectProducto() {
@@ -504,6 +503,11 @@ export class VentasComponent implements OnInit {
         metodo_pago: this.metodoPago,
         descuento:   this.descuentoGlobal,
         notas:       this.notas,
+        ...(this.clienteId ? {
+          cliente_id:     this.clienteId,
+          condicion_pago: this.condicionPago,
+          ...(this.condicionPago === 'credito' ? { monto_inicial: +(this.montoInicial || 0).toFixed(2) } : {}),
+        } : {}),
         items:       this.items.map(it => ({
           producto_id:     it.producto_id,
           cantidad:        it.cantidad,
@@ -511,9 +515,11 @@ export class VentasComponent implements OnInit {
           descuento_item:  it.descuento_item,
         })),
       }));
-      this.exito = `Venta ${res.venta.numero} registrada. Total: S/ ${(+res.venta.total).toFixed(2)}`;
+      const cli = res.venta.cliente;
+      this.exito = `Venta ${res.venta.numero} registrada. Total: S/ ${(+res.venta.total).toFixed(2)}`
+        + (cli && cli.saldo > 0 ? ` · Saldo pendiente de ${cli.cliente_nombre}: S/ ${cli.saldo.toFixed(2)}` : '');
       this.limpiar();
-      await this.cargarProductos();
+      await Promise.all([this.cargarProductos(), this.cargarClientes()]);
     } catch (e: any) {
       this.error = e?.error?.error ?? 'Error al registrar la venta.';
     } finally {
@@ -528,23 +534,9 @@ export class VentasComponent implements OnInit {
     this.descuentoGlobal = 0;
     this.metodoPago      = '';
     this.notas           = '';
-  }
-
-  // ---- productos ----
-
-  async crearProducto() {
-    if (!this.nuevo.codigo || !this.nuevo.nombre) return;
-    this.cargando = true;
-    try {
-      await firstValueFrom(this.svc.crearProducto(this.nuevo));
-      this.exito = `Producto '${this.nuevo.nombre}' agregado al catálogo.`;
-      this.nuevo = { codigo: '', nombre: '', precio_unitario: 0, stock: 0, categoria: 'general', descripcion: '' };
-      await this.cargarProductos();
-    } catch (e: any) {
-      this.error = e?.error?.error ?? 'Error al crear el producto.';
-    } finally {
-      this.cargando = false;
-    }
+    this.clienteId       = null;
+    this.condicionPago   = 'contado';
+    this.montoInicial    = 0;
   }
 
   // ---- helpers ----

@@ -38,28 +38,31 @@ export interface Venta {
   metodo_pago: string;
   notas: string;
   cajero: string;
+  cliente_id?: number | null;        // RF-07
+  cliente_nombre?: string | null;
+  condicion_pago?: 'contado' | 'credito' | null;
   detalle?: ItemDetalle[];
-}
-
-export interface NuevoProducto {
-  codigo: string;
-  nombre: string;
-  descripcion?: string;
-  precio_unitario: number;
-  stock: number;
-  categoria?: string;
 }
 
 export interface NuevaVenta {
   metodo_pago: string;
   descuento: number;
   notas: string;
+  cliente_id?: number | null;                 // RF-07 (opcional)
+  condicion_pago?: 'contado' | 'credito';
+  monto_inicial?: number;
   items: {
     producto_id: number;
     cantidad: number;
     precio_unitario: number;
     descuento_item: number;
   }[];
+}
+
+export interface RespuestaAnulacion {
+  ok: boolean;
+  estado: string;
+  cliente: { cliente_nombre: string; condicion_pago: string; pagos_a_devolver: number | null } | null;
 }
 
 // ---- Servicio --------------------------------------------------------
@@ -71,13 +74,6 @@ export class VentasService {
 
   getProductos(): Observable<Producto[]> {
     return this.http.get<Producto[]>('/api/productos', { withCredentials: true });
-  }
-
-  crearProducto(data: NuevoProducto): Observable<{ ok: boolean; id: number }> {
-    return this.http.post<{ ok: boolean; id: number }>(
-      '/api/productos', data,
-      { headers: this.api.csrfHeaders(), withCredentials: true },
-    );
   }
 
   getVentas(estado?: string): Observable<Venta[]> {
@@ -96,8 +92,8 @@ export class VentasService {
     );
   }
 
-  anularVenta(id: number): Observable<{ ok: boolean; estado: string }> {
-    return this.http.post<{ ok: boolean; estado: string }>(
+  anularVenta(id: number): Observable<RespuestaAnulacion> {
+    return this.http.post<RespuestaAnulacion>(
       `/api/ventas/${id}/anular`, {},
       { headers: this.api.csrfHeaders(), withCredentials: true },
     );
