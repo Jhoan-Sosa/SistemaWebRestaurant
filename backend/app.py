@@ -5,8 +5,10 @@ configurar seguridad (CSRF, sesiones, CORS) y definir los endpoints
 de autenticación y navegación.
 
 La lógica de ventas (RF-05) vive en ventas_rutas.py y sus módulos auxiliares.
-Inventario y productos: inventario_rutas.py (+ compras_rutas.py para entradas).
+Inventario y productos: inventario_rutas.py.
 Clientes (RF-07): clientes_rutas.py.
+Compras y proveedores: compras_rutas.py (órdenes, recepción) y proveedores_rutas.py.
+Finanzas (RF-09): finanzas_rutas.py. Reportes (RF-10): reportes_rutas.py.
 La conexión a BD (PostgreSQL/Neon) se gestiona en db.py.
 """
 import os
@@ -26,12 +28,17 @@ from ventas_rutas import ventas_bp
 from inventario_rutas import inventario_bp
 from compras_rutas import compras_bp
 from clientes_rutas import clientes_bp
+from proveedores_rutas import proveedores_bp
+from finanzas_rutas import finanzas_bp
+from reportes_rutas import reportes_bp
 from panel_indicadores import calcular_kpis
 import ventas_modelo
 import productos_modelo
 import inventario_modelo
 import compras_modelo
 import clientes_modelo
+import proveedores_modelo
+import finanzas_modelo
 
 # ---- configuración ---------------------------------------------------
 
@@ -66,6 +73,9 @@ app.register_blueprint(ventas_bp)
 app.register_blueprint(inventario_bp)
 app.register_blueprint(compras_bp)
 app.register_blueprint(clientes_bp)
+app.register_blueprint(proveedores_bp)
+app.register_blueprint(finanzas_bp)
+app.register_blueprint(reportes_bp)
 
 # ---- BD: teardown por request ----------------------------------------
 
@@ -166,7 +176,8 @@ MODULOS = [
 
 # Módulos con implementación propia (blueprint + componente Angular).
 # Los demás siguen usando el placeholder /api/modulo/<nombre> ("próximamente").
-MODULOS_IMPLEMENTADOS = ("panel", "ventas", "inventario", "clientes")
+MODULOS_IMPLEMENTADOS = ("panel", "ventas", "inventario", "clientes",
+                         "compras", "finanzas", "reportes")
 MODULOS_VALIDOS = {m["clave"] for m in MODULOS if m["clave"] not in MODULOS_IMPLEMENTADOS}
 
 # ---- endpoints principales -------------------------------------------
@@ -272,8 +283,10 @@ init_db()
 ventas_modelo.init_ventas()
 productos_modelo.init_productos()
 inventario_modelo.init_inventario()
+proveedores_modelo.init_proveedores()
 compras_modelo.init_compras()
 clientes_modelo.init_clientes()
+finanzas_modelo.init_finanzas()
 
 if __name__ == "__main__":
     puerto = int(os.environ.get("PORT", 5000))

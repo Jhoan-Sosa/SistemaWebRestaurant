@@ -9,6 +9,7 @@ interface Kpis {
   productos:  number;
   clientes:   number;
   por_cobrar: number;
+  por_pagar?: number;
   stock_bajo?: number;
 }
 
@@ -36,6 +37,10 @@ interface Kpis {
         <span>Por cobrar</span>
         <strong>S/ {{ kpis.por_cobrar | number:'1.2-2' }}</strong>
       </div>
+      <div class="kpi">
+        <span>Por pagar</span>
+        <strong>S/ {{ (kpis.por_pagar ?? 0) | number:'1.2-2' }}</strong>
+      </div>
     </div>
 
     <div class="alerta alerta-error" *ngIf="(kpis.stock_bajo ?? 0) > 0">
@@ -45,7 +50,8 @@ interface Kpis {
 
     <div class="tarjeta vacia">
       <h3>Todo listo para empezar</h3>
-      <p>Ventas, Inventario y Clientes ya están disponibles. Los demás módulos se irán activando.</p>
+      <p>Ventas, Inventario, Clientes, Compras y proveedores, Finanzas y Reportes ya están disponibles.
+        <a routerLink="/finanzas">Abrir la caja del día →</a></p>
     </div>
   `,
 })

@@ -29,7 +29,7 @@ export interface Modulo {
 export interface PanelResponse {
   nombre: string;
   modulos: Modulo[];
-  kpis: { ventas_hoy: number; productos: number; clientes: number; por_cobrar: number; stock_bajo?: number };
+  kpis: { ventas_hoy: number; productos: number; clientes: number; por_cobrar: number; por_pagar?: number; stock_bajo?: number };
 }
 
 export interface ModuloResponse {

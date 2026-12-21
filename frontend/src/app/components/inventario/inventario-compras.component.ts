@@ -4,12 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ComprasService } from '../../services/compras.service';
 import { ProductosService } from '../../services/productos.service';
+import { ProveedoresService } from '../../services/proveedores.service';
 import { Compra, ProductoInventario } from '../../models/inventario.models';
-import { mensajeError } from '../../models/metodos-pago';
+import { Proveedor } from '../../models/compras.models';
+import { METODOS_PAGO, mensajeError } from '../../models/metodos-pago';
 
 interface ItemCompra { producto_id: number; nombre: string; cantidad: number; costo_unitario: number; }
 
-/** Registro de compras: cada ítem genera una entrada automática de stock. */
+/**
+ * Compra directa (sin orden previa): cada ítem genera una entrada automática de
+ * stock. El proveedor registrado es opcional; a crédito genera una cuenta por pagar.
+ * Las órdenes de compra y su recepción están en el módulo Compras y proveedores.
+ */
 @Component({
   selector: 'app-inventario-compras',
   standalone: true,
@@ -21,8 +27,25 @@ interface ItemCompra { producto_id: number; nombre: string; cantidad: number; co
     <div class="m-tarjeta">
       <h3>Registrar compra (entrada de mercadería)</h3>
       <div class="m-form">
-        <label>Proveedor
+        <label>Proveedor registrado
+          <select [(ngModel)]="proveedorId" (ngModelChange)="condicion = $event ? condicion : 'contado'">
+            <option [ngValue]="null">— Ninguno —</option>
+            <option *ngFor="let p of proveedores" [ngValue]="p.id">{{ p.razon_social }}</option>
+          </select>
+        </label>
+        <label *ngIf="!proveedorId">Proveedor (texto libre)
           <input [(ngModel)]="proveedor" maxlength="120">
+        </label>
+        <label>Condición de pago
+          <select [(ngModel)]="condicion">
+            <option value="contado">Contado</option>
+            <option value="credito" [disabled]="!proveedorId">Crédito (requiere proveedor)</option>
+          </select>
+        </label>
+        <label *ngIf="condicion === 'contado'">Método de pago
+          <select [(ngModel)]="metodoPago">
+            <option *ngFor="let m of metodos" [value]="m.valor">{{ m.etiqueta }}</option>
+          </select>
         </label>
         <label>Notas
           <input [(ngModel)]="notas" maxlength="300">
@@ -79,7 +102,7 @@ interface ItemCompra { producto_id: number; nombre: string; cantidad: number; co
         <tr *ngFor="let c of compras">
           <td>{{ c.numero }}</td>
           <td>{{ c.fecha | date:'dd/MM/yy HH:mm' }}</td>
-          <td>{{ c.proveedor || '—' }}</td>
+          <td>{{ c.proveedor || '—' }}<span *ngIf="c.condicion_pago === 'credito'" class="m-etiqueta m-aviso" style="margin-left:.3rem">Crédito</span></td>
           <td class="m-der">{{ c.items }}</td>
           <td class="m-der">{{ c.total | number:'1.2-2' }}</td>
           <td>{{ c.usuario }}</td>
@@ -91,6 +114,7 @@ interface ItemCompra { producto_id: number; nombre: string; cantidad: number; co
 export class InventarioComprasComponent implements OnInit {
   private svc = inject(ComprasService);
   private productosSvc = inject(ProductosService);
+  private proveedoresSvc = inject(ProveedoresService);
 
   @Output() cambio = new EventEmitter<void>();
 
@@ -99,6 +123,11 @@ export class InventarioComprasComponent implements OnInit {
   items: ItemCompra[] = [];
   actual = { producto_id: 0, cantidad: 1, costo_unitario: 0 };
   proveedor = '';
+  proveedores: Proveedor[] = [];
+  proveedorId: number | null = null;
+  condicion: 'contado' | 'credito' = 'contado';
+  metodoPago = 'efectivo';
+  metodos = METODOS_PAGO;
   notas = '';
   guardando = false;
   error = '';
@@ -109,7 +138,11 @@ export class InventarioComprasComponent implements OnInit {
   }
 
   async ngOnInit() {
-    await Promise.all([this.cargarProductos(), this.cargarCompras()]);
+    await Promise.all([this.cargarProductos(), this.cargarCompras(), this.cargarProveedores()]);
+  }
+
+  async cargarProveedores() {
+    try { this.proveedores = await firstValueFrom(this.proveedoresSvc.listar()); } catch { /* vacío */ }
   }
 
   async cargarProductos() {
@@ -138,11 +171,13 @@ export class InventarioComprasComponent implements OnInit {
     this.error = ''; this.exito = '';
     try {
       const r = await firstValueFrom(this.svc.crear({
-        proveedor: this.proveedor, notas: this.notas,
+        proveedor: this.proveedorId ? '' : this.proveedor, notas: this.notas,
+        proveedor_id: this.proveedorId, condicion_pago: this.condicion,
+        metodo_pago: this.condicion === 'contado' ? this.metodoPago : undefined,
         items: this.items.map(i => ({ producto_id: i.producto_id, cantidad: i.cantidad, costo_unitario: i.costo_unitario })),
       }));
       this.exito = `Compra ${r.compra.numero} registrada (S/ ${r.compra.total.toFixed(2)}). El stock se actualizó.`;
-      this.items = []; this.proveedor = ''; this.notas = '';
+      this.items = []; this.proveedor = ''; this.notas = ''; this.proveedorId = null; this.condicion = 'contado';
       await Promise.all([this.cargarProductos(), this.cargarCompras()]);
       this.cambio.emit();
     } catch (e) {

@@ -85,12 +85,26 @@ export interface Compra {
   notas: string;
   usuario: string;
   items: number;
+  // Compras y proveedores (compras_consulta.py)
+  proveedor_id?: number | null;
+  proveedor_nombre?: string | null;
+  orden_id?: number | null;
+  orden_numero?: string | null;
+  condicion_pago?: 'contado' | 'credito';
+  metodo_pago?: string | null;
+  fecha_vencimiento?: string | null;
+  pagado?: number;
+  saldo?: number;
 }
 
 export interface NuevaCompra {
   proveedor: string;
   notas: string;
   items: { producto_id: number; cantidad: number; costo_unitario: number }[];
+  proveedor_id?: number | null;
+  condicion_pago?: 'contado' | 'credito';
+  metodo_pago?: string;
+  fecha_vencimiento?: string | null;
 }
 
 export const ETIQUETAS_MOTIVO: Record<string, string> = {

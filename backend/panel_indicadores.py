@@ -2,9 +2,11 @@
 
 Responsabilidad: calcular los valores que muestra el panel a partir de los
 datos reales: ventas activas de hoy, productos activos, clientes activos,
-saldo por cobrar y cantidad de productos con stock bajo.
+saldo por cobrar, saldo por pagar a proveedores y cantidad de productos con
+stock bajo.
 """
 from clientes_saldo import saldo_total_por_cobrar
+from finanzas_cuentas_pagar import total_por_pagar
 from inventario_alertas import contar_stock_bajo
 
 
@@ -23,5 +25,6 @@ def calcular_kpis(cur) -> dict:
         "productos": productos,
         "clientes": clientes,
         "por_cobrar": saldo_total_por_cobrar(cur),
+        "por_pagar": total_por_pagar(cur),
         "stock_bajo": contar_stock_bajo(cur),
     }

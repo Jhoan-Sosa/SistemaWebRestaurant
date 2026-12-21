@@ -26,6 +26,10 @@ export const routes: Routes = [
       { path: 'ventas',         component: VentasComponent },   // RF-05
       { path: 'inventario',     component: InventarioComponent }, // Inventario y productos
       { path: 'clientes',       component: ClientesComponent },   // RF-07
+      // Carga diferida (lazy): mantiene el bundle inicial dentro del presupuesto
+      { path: 'compras',  loadComponent: () => import('./components/compras/compras.component').then(m => m.ComprasComponent) },    // Compras y proveedores
+      { path: 'finanzas', loadComponent: () => import('./components/finanzas/finanzas.component').then(m => m.FinanzasComponent) }, // RF-09
+      { path: 'reportes', loadComponent: () => import('./components/reportes/reportes.component').then(m => m.ReportesComponent) }, // RF-10
       { path: 'modulo/:nombre', component: ModuloComponent },
     ],
   },

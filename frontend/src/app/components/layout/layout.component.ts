@@ -54,7 +54,7 @@ export class LayoutComponent implements OnInit {
   nombreUsuario     = '';
 
   /** Módulos con componente propio; el resto usa el placeholder /modulo/:nombre. */
-  private readonly implementados = ['panel', 'ventas', 'inventario', 'clientes'];
+  private readonly implementados = ['panel', 'ventas', 'inventario', 'clientes', 'compras', 'finanzas', 'reportes'];
 
   rutaModulo(clave: string): string[] {
     return this.implementados.includes(clave) ? ['/' + clave] : ['/modulo', clave];
