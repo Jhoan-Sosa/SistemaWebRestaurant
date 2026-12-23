@@ -1,0 +1,139 @@
+<app-acceso-marco [ancha]="true">
+  <h1>Crea tu cuenta</h1>
+  <p class="acceso-subtitulo">
+    Completa tus datos. Podrás iniciar sesión cuando un administrador te asigne un rol.
+  </p>
+
+  <div aria-live="assertive">
+    @if (errorGeneral) {
+      <div class="aviso aviso-error" role="alert">
+        <app-icono nombre="alerta" />
+        <p><strong>No se pudo crear la cuenta</strong>{{ errorGeneral }}</p>
+      </div>
+    }
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="enviar()" novalidate class="registro-rejilla">
+    <div class="campo registro-ancho">
+      <label class="campo-etiqueta" for="reg-nombre">Nombre completo</label>
+      <div class="campo-control">
+        <app-icono nombre="tarjeta-id" />
+        <input id="reg-nombre" formControlName="nombre" type="text" autocomplete="name"
+               placeholder="Ej. María Quispe" autofocus
+               [attr.aria-invalid]="!!error('nombre')"
+               [attr.aria-describedby]="error('nombre') ? 'reg-nombre-error' : null">
+      </div>
+      @if (error('nombre'); as msg) {
+        <p class="campo-error" id="reg-nombre-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      }
+    </div>
+
+    <div class="campo">
+      <label class="campo-etiqueta" for="reg-usuario">Usuario</label>
+      <div class="campo-control">
+        <app-icono nombre="usuario" />
+        <input id="reg-usuario" formControlName="usuario" type="text" autocomplete="username"
+               autocapitalize="none" spellcheck="false" placeholder="Ej. maria.q"
+               [attr.aria-invalid]="!!error('usuario')"
+               [attr.aria-describedby]="error('usuario') ? 'reg-usuario-error' : 'reg-usuario-ayuda'">
+      </div>
+      @if (error('usuario'); as msg) {
+        <p class="campo-error" id="reg-usuario-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      } @else {
+        <p class="campo-ayuda" id="reg-usuario-ayuda">Lo usarás para iniciar sesión.</p>
+      }
+    </div>
+
+    <div class="campo">
+      <label class="campo-etiqueta" for="reg-email">Correo electrónico</label>
+      <div class="campo-control">
+        <app-icono nombre="correo" />
+        <input id="reg-email" formControlName="email" type="email" autocomplete="email"
+               inputmode="email" placeholder="nombre@dominio.com"
+               [attr.aria-invalid]="!!error('email')"
+               [attr.aria-describedby]="error('email') ? 'reg-email-error' : null">
+      </div>
+      @if (error('email'); as msg) {
+        <p class="campo-error" id="reg-email-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      }
+    </div>
+
+    <div class="campo registro-ancho">
+      <label class="campo-etiqueta" for="reg-rol">
+        Rol que solicitas <span class="campo-opcional">(opcional)</span>
+      </label>
+      <div class="campo-control">
+        <app-icono nombre="escudo" />
+        <select id="reg-rol" formControlName="rol_solicitado"
+                [attr.aria-invalid]="!!error('rol_solicitado')"
+                [attr.aria-describedby]="error('rol_solicitado') ? 'reg-rol-error' : 'reg-rol-ayuda'">
+          <option value="">Sin preferencia</option>
+          @for (rol of roles; track rol.clave) {
+            <option [value]="rol.clave">{{ rol.nombre }}</option>
+          }
+        </select>
+      </div>
+      @if (error('rol_solicitado'); as msg) {
+        <p class="campo-error" id="reg-rol-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      } @else {
+        <p class="campo-ayuda" id="reg-rol-ayuda">
+          <app-icono nombre="info" [tamano]="16" /> {{ descripcionRol }}
+        </p>
+      }
+    </div>
+
+    <div class="campo">
+      <label class="campo-etiqueta" for="reg-password">Contraseña</label>
+      <div class="campo-control con-boton">
+        <app-icono nombre="candado" />
+        <input id="reg-password" formControlName="password" [type]="verClave ? 'text' : 'password'"
+               autocomplete="new-password" placeholder="Mínimo 8 caracteres"
+               [attr.aria-invalid]="!!error('password')"
+               [attr.aria-describedby]="(error('password') ? 'reg-password-error ' : '') + 'reg-requisitos'">
+        <button type="button" class="campo-boton-icono" (click)="verClave = !verClave"
+                [attr.aria-pressed]="verClave" aria-controls="reg-password reg-password2"
+                [attr.aria-label]="verClave ? 'Ocultar contraseñas' : 'Mostrar contraseñas'">
+          <app-icono [nombre]="verClave ? 'ojo-cerrado' : 'ojo'" />
+        </button>
+      </div>
+      @if (error('password'); as msg) {
+        <p class="campo-error" id="reg-password-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      }
+    </div>
+
+    <div class="campo">
+      <label class="campo-etiqueta" for="reg-password2">Repite la contraseña</label>
+      <div class="campo-control">
+        <app-icono nombre="candado" />
+        <input id="reg-password2" formControlName="password2" [type]="verClave ? 'text' : 'password'"
+               autocomplete="new-password" placeholder="Vuelve a escribirla"
+               [attr.aria-invalid]="!!error('password2')"
+               [attr.aria-describedby]="error('password2') ? 'reg-password2-error' : null">
+      </div>
+      @if (error('password2'); as msg) {
+        <p class="campo-error" id="reg-password2-error"><app-icono nombre="alerta" [tamano]="16" /> {{ msg }}</p>
+      }
+    </div>
+
+    <ul class="registro-requisitos registro-ancho" id="reg-requisitos" aria-label="Requisitos de la contraseña">
+      @for (req of requisitos; track req.texto) {
+        <li [class.cumplido]="req.ok">
+          <app-icono [nombre]="req.ok ? 'check-circulo' : 'info'" [tamano]="16" />
+          {{ req.texto }}<span class="solo-lectores">{{ req.ok ? ': cumplido' : ': pendiente' }}</span>
+        </li>
+      }
+    </ul>
+
+    <button type="submit" class="btn-acceso registro-ancho" [disabled]="cargando" [attr.aria-busy]="cargando">
+      @if (cargando) {
+        <app-icono nombre="cargando" class="girando" /> Creando cuenta...
+      } @else {
+        <app-icono nombre="usuario-mas" /> Crear cuenta
+      }
+    </button>
+  </form>
+
+  <p class="acceso-cambio">
+    ¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión</a>
+  </p>
+</app-acceso-marco>

@@ -6,12 +6,16 @@ export interface EstadoResponse {
   tiene_usuarios: boolean;
   autenticado: boolean;
   nombre: string | null;
+  rol?: string | null;
+  rol_nombre?: string | null;
   csrf_token: string;
 }
 
 export interface LoginResponse {
   ok: boolean;
   nombre: string;
+  rol?: string | null;
+  rol_nombre?: string | null;
   csrf_token: string;
 }
 
@@ -28,6 +32,8 @@ export interface Modulo {
 
 export interface PanelResponse {
   nombre: string;
+  rol?: string | null;
+  rol_nombre?: string | null;
   modulos: Modulo[];
   kpis: { ventas_hoy: number; productos: number; clientes: number; por_cobrar: number; por_pagar?: number; stock_bajo?: number };
 }

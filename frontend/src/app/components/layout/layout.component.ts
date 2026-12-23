@@ -33,6 +33,7 @@ import { ApiService, Modulo } from '../../services/api.service';
           <h1>{{ tituloActual }}</h1>
           <div class="usuario">
             <span>{{ nombreUsuario }}</span>
+            <span class="m-etiqueta m-neutro" *ngIf="rolUsuario">{{ rolUsuario }}</span>
             <button class="btn btn-secundario" (click)="cerrarSesion()">
               Cerrar sesión
             </button>
@@ -52,9 +53,10 @@ export class LayoutComponent implements OnInit {
 
   modulos: Modulo[] = [];
   nombreUsuario     = '';
+  rolUsuario        = '';
 
   /** Módulos con componente propio; el resto usa el placeholder /modulo/:nombre. */
-  private readonly implementados = ['panel', 'ventas', 'inventario', 'clientes', 'compras', 'finanzas', 'reportes'];
+  private readonly implementados = ['panel', 'ventas', 'inventario', 'clientes', 'compras', 'finanzas', 'reportes', 'usuarios'];
 
   rutaModulo(clave: string): string[] {
     return this.implementados.includes(clave) ? ['/' + clave] : ['/modulo', clave];
@@ -74,6 +76,7 @@ export class LayoutComponent implements OnInit {
       const panel = await firstValueFrom(this.api.getPanel());
       this.modulos       = panel.modulos;
       this.nombreUsuario = panel.nombre;
+      this.rolUsuario    = panel.rol_nombre ?? '';
     } catch {
       this.router.navigate(['/login']);
     }

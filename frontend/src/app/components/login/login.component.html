@@ -1,0 +1,72 @@
+<app-acceso-marco>
+  <h1>Bienvenido de nuevo</h1>
+  <p class="acceso-subtitulo">Ingresa con el usuario y la contraseña de tu cuenta.</p>
+
+  <div aria-live="polite">
+    @if (aviso) {
+      <div [class]="'aviso aviso-' + aviso.tipo"
+           [attr.role]="aviso.tipo === 'error' ? 'alert' : 'status'">
+        <app-icono [nombre]="aviso.tipo === 'error' ? 'alerta' : aviso.tipo === 'ok' ? 'check-circulo' : 'reloj'" />
+        <p><strong>{{ aviso.titulo }}</strong>{{ aviso.texto }}</p>
+      </div>
+    }
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+    <div class="campo">
+      <label class="campo-etiqueta" for="login-usuario">Usuario</label>
+      <div class="campo-control">
+        <app-icono nombre="usuario" />
+        <input id="login-usuario" formControlName="usuario" type="text"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               placeholder="Tu nombre de usuario" autofocus
+               [attr.aria-invalid]="invalido('usuario')"
+               [attr.aria-describedby]="invalido('usuario') ? 'login-usuario-error' : null">
+      </div>
+      @if (invalido('usuario')) {
+        <p class="campo-error" id="login-usuario-error">
+          <app-icono nombre="alerta" [tamano]="16" /> Ingresa tu nombre de usuario.
+        </p>
+      }
+    </div>
+
+    <div class="campo">
+      <label class="campo-etiqueta" for="login-password">Contraseña</label>
+      <div class="campo-control con-boton">
+        <app-icono nombre="candado" />
+        <input id="login-password" formControlName="password"
+               [type]="verClave ? 'text' : 'password'" autocomplete="current-password"
+               placeholder="Tu contraseña"
+               [attr.aria-invalid]="invalido('password')"
+               [attr.aria-describedby]="invalido('password') ? 'login-password-error' : null">
+        <button type="button" class="campo-boton-icono" (click)="verClave = !verClave"
+                [attr.aria-pressed]="verClave" aria-controls="login-password"
+                [attr.aria-label]="verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+          <app-icono [nombre]="verClave ? 'ojo-cerrado' : 'ojo'" />
+        </button>
+      </div>
+      @if (invalido('password')) {
+        <p class="campo-error" id="login-password-error">
+          <app-icono nombre="alerta" [tamano]="16" /> Ingresa tu contraseña.
+        </p>
+      }
+    </div>
+
+    <label class="login-recordar">
+      <input type="checkbox" formControlName="recordar">
+      Mantener sesión iniciada
+    </label>
+
+    <button type="submit" class="btn-acceso" [disabled]="cargando" [attr.aria-busy]="cargando">
+      @if (cargando) {
+        <app-icono nombre="cargando" class="girando" /> Entrando...
+      } @else {
+        <app-icono nombre="entrar" /> Entrar
+      }
+    </button>
+  </form>
+
+  <p class="acceso-cambio">
+    ¿No tienes cuenta? <a routerLink="/registro">Crear cuenta o registrarse</a>
+  </p>
+</app-acceso-marco>

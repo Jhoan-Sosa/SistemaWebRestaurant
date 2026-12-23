@@ -1,0 +1,21 @@
+// Estilos propios del login. Los compartidos (marco, campos, alertas, botón)
+// están en src/estilos-auth.scss.
+
+.login-recordar {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: .2rem 0 1.3rem;
+  font-size: .9rem;
+  font-weight: 400;
+  color: var(--suave);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primario);
+    cursor: pointer;
+  }
+}

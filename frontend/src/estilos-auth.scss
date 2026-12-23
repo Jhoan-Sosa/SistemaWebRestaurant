@@ -1,0 +1,171 @@
+/* ================================================
+   Pantallas de acceso (login y registro) — estilos compartidos
+   Responsabilidad: marco de dos columnas, pestañas, campos con icono,
+   alertas, botón principal y estados de foco/error/carga.
+   Lo usan acceso-marco, login y registro; los detalles propios de cada
+   pantalla viven en su .component.scss.
+   ================================================ */
+
+$movil: 600px;
+$escritorio: 960px;
+
+app-acceso-marco { display: block }
+
+.acceso {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--fondo);
+  @media (min-width: $escritorio) { grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr) }
+}
+
+/* ---- Panel de marca (sólo escritorio) ---- */
+.acceso-marca {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  padding: 3rem;
+  color: #e6ebf7;
+  background: linear-gradient(150deg, #141b2d 0%, #1f3a8a 100%);
+  @media (min-width: $escritorio) { display: flex; flex-direction: column; justify-content: space-between }
+
+  h2 { font-size: 2rem; line-height: 1.2; color: #fff; margin: 0 0 .75rem; max-width: 18ch }
+  p  { margin: 0; color: #c7d0e6; max-width: 40ch; line-height: 1.55 }
+}
+.acceso-beneficios {
+  list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1rem;
+  li { display: flex; gap: .8rem; align-items: center; color: #dfe5f3 }
+  app-icono {
+    width: 40px; height: 40px; border-radius: 10px; justify-content: center; align-items: center;
+    border: 1px solid rgba(255, 255, 255, .22); color: #fff;
+  }
+}
+.acceso-pie { font-size: .82rem; color: #aab5cf }
+
+.acceso-logo {
+  display: inline-flex; align-items: center; gap: .7rem;
+  font-weight: 700; font-size: 1.15rem;
+  .acceso-logo-icono {
+    width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center;
+    border: 1.5px solid currentColor;
+  }
+}
+
+/* ---- Columna del formulario ---- */
+.acceso-contenido {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0;
+  padding: 1.25rem;
+  @media (min-width: $movil) { padding: 2.5rem 2rem }
+}
+.acceso-logo-movil {
+  color: var(--primario); margin-bottom: 1.25rem;
+  @media (min-width: $escritorio) { display: none }
+}
+.acceso-tarjeta {
+  width: 100%; max-width: 440px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 1.5rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(20, 27, 45, .08);
+  @media (min-width: $movil) { padding: 2rem 2.25rem }
+  &.acceso-tarjeta-ancha { max-width: 560px }
+
+  h1 { font-size: 1.4rem; margin: 1.5rem 0 .35rem }
+}
+.acceso-subtitulo { margin: 0 0 1.4rem; color: var(--suave); font-size: .93rem; line-height: 1.5 }
+
+/* ---- Pestañas Iniciar sesión / Crear cuenta ---- */
+.acceso-pestanas {
+  display: grid; grid-template-columns: 1fr 1fr; gap: .25rem;
+  padding: .25rem; border-radius: 10px; background: var(--fondo);
+  a {
+    display: flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .6rem .5rem; border-radius: 8px;
+    color: var(--suave); text-decoration: none; font-weight: 600; font-size: .92rem;
+    &:hover { color: var(--texto) }
+    &.activa { background: var(--superficie); color: var(--primario); box-shadow: 0 1px 3px rgba(20, 27, 45, .12) }
+  }
+}
+
+/* ---- Campos ---- */
+.campo { margin-bottom: 1.05rem }
+.campo-etiqueta { display: block; font-size: .88rem; font-weight: 600; margin-bottom: .4rem }
+.campo-opcional { font-weight: 400; color: var(--suave) }
+/* .acceso + :not() superan a las reglas globales "form input:not(...)" de styles.css */
+.acceso .campo-control {
+  position: relative; display: flex; align-items: center;
+  > app-icono { position: absolute; left: .8rem; color: var(--suave); pointer-events: none }
+  input:not([type='checkbox']), select {
+    width: 100%; min-height: 46px; margin: 0;
+    padding: .65rem .8rem .65rem 2.6rem;
+    border: 1.5px solid #cfd6e2; border-radius: 9px;
+    background: #fff; color: var(--texto); font: inherit;
+    transition: border-color .15s, box-shadow .15s;
+    &::placeholder { color: #8a94a6 }
+    &:hover { border-color: #aab4c5 }
+    &:focus { outline: none; border-color: var(--primario); box-shadow: 0 0 0 3px rgba(36, 87, 214, .2) }
+    &[aria-invalid='true'] { border-color: var(--error) }
+    &[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(196, 50, 43, .18) }
+  }
+  select { appearance: none; padding-right: 2.2rem; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--suave) 50%), linear-gradient(135deg, var(--suave) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size: 5px 5px; background-repeat: no-repeat }
+  &.con-boton input:not([type='checkbox']) { padding-right: 3rem }
+  &:focus-within > app-icono { color: var(--primario) }
+}
+.campo-boton-icono {
+  position: absolute; right: .35rem;
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border: 0; border-radius: 7px; background: transparent; color: var(--suave); cursor: pointer;
+  &:hover { background: var(--fondo); color: var(--texto) }
+}
+.campo-error, .campo-ayuda { display: flex; gap: .35rem; align-items: flex-start; margin: .4rem 0 0; font-size: .82rem; line-height: 1.4 }
+.campo-error { color: var(--error) }
+.campo-ayuda { color: var(--suave) }
+
+/* ---- Foco visible (teclado) ---- */
+.acceso a:focus-visible, .acceso button:focus-visible, .acceso input[type='checkbox']:focus-visible {
+  outline: 3px solid var(--primario); outline-offset: 2px;
+}
+
+/* ---- Alertas ---- */
+.aviso {
+  display: flex; gap: .6rem; align-items: flex-start;
+  padding: .75rem .9rem; margin-bottom: 1.2rem; border-radius: 9px; border: 1px solid;
+  font-size: .9rem; line-height: 1.45;
+  p { margin: 0 }
+  strong { display: block }
+}
+.aviso-error { background: #fdf0ef; border-color: #f3c7c4; color: #a3271f }
+.aviso-ok    { background: #ecf7f0; border-color: #bfe3cc; color: #17703f }
+.aviso-info  { background: #eef3fd; border-color: #c9d7f6; color: #1b44ad }
+
+/* ---- Botón principal ---- */
+.btn-acceso {
+  width: 100%; min-height: 48px;
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  border: 0; border-radius: 9px; cursor: pointer;
+  background: var(--primario); color: #fff; font: inherit; font-weight: 600;
+  &:hover:not(:disabled) { background: var(--primario-osc) }
+  &:disabled { opacity: .7; cursor: progress }
+}
+.girando { animation: girar .8s linear infinite }
+@keyframes girar { to { transform: rotate(360deg) } }
+
+.acceso-cambio { margin: 1.4rem 0 0; text-align: center; color: var(--suave); font-size: .92rem;
+  a { color: var(--primario); font-weight: 600; text-underline-offset: 3px }
+}
+
+.solo-lectores {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando { animation-duration: 2s }
+  .campo-control input, .campo-control select { transition: none }
+}

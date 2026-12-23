@@ -33,6 +33,20 @@ export const noAuthGuard: CanActivateFn = () => {
   );
 };
 
+/**
+ * Rutas exclusivas del Administrador (Usuarios y roles). Usa el rol guardado
+ * en la sesión al iniciar sesión; el backend vuelve a comprobarlo en la BD.
+ */
+export const adminGuard: CanActivateFn = () => {
+  const api    = inject(ApiService);
+  const router = inject(Router);
+
+  return api.getEstado().pipe(
+    map((estado) => estado.rol === 'administrador' ? true : router.createUrlTree(['/panel'])),
+    catchError(() => of(router.createUrlTree(['/panel'])))
+  );
+};
+
 /** Ruta /setup: solo accesible si NO hay usuarios registrados. */
 export const setupGuard: CanActivateFn = () => {
   const api    = inject(ApiService);
