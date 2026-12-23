@@ -9,7 +9,8 @@ cd backend
 python -m pip install -r requirements.txt
 ```
 
-Crea `backend/.env` con la cadena de conexión (no se sube a git):
+Copia `backend/.env.example` como `backend/.env` y completa la cadena de conexión
+(`backend/.env` no se sube a git):
 
 ```
 DATABASE_URL=postgresql://usuario:clave@host/neondb?sslmode=require
@@ -19,14 +20,17 @@ DATABASE_URL_UNPOOLED=postgresql://usuario:clave@host/neondb?sslmode=require   #
 ## Ejecución
 
 ```bash
-python app.py
+cd backend
+python app.py            # lanzador mínimo: importa la app de src/main.py
+# o bien: python -m src.main
 # Servidor en http://127.0.0.1:5000
 ```
 
-Al arrancar se ejecutan, en orden, `init_db()`, `init_ventas()`, `init_productos()`,
+El punto de entrada único es `src/main.py`. Al arrancar, `init_db()` ejecuta en orden
+`init_usuarios()`, `migrar_usuarios()`, `init_ventas()`, `init_productos()`,
 `init_inventario()`, `init_proveedores()`, `init_compras()`, `init_clientes()` e
-`init_finanzas()`. Todas usan `CREATE TABLE IF NOT EXISTS`: no borran ni alteran
-tablas ni datos existentes.
+`init_finanzas()` (cada una en su `src/repository/*_repository.py`). Todas usan
+`CREATE TABLE IF NOT EXISTS` o comprueban antes de alterar: no borran tablas ni datos.
 
 | Variable          | Por defecto              | Descripción                        |
 |-------------------|--------------------------|------------------------------------|
@@ -39,17 +43,34 @@ La exportación de reportes usa `openpyxl` (Excel) y `fpdf2` (PDF), incluidas en
 
 ## Endpoints
 
-Todos excepto `estado`, `setup` y `login` exigen sesión. POST/PUT/DELETE exigen la cabecera `X-CSRF-Token`.
+Todos excepto `estado`, `setup`, `login`, `registro` y `roles` exigen sesión. POST/PUT/DELETE exigen la cabecera `X-CSRF-Token`.
 
-### Autenticación y navegación
+### Autenticación y navegación (`apis/auth_api.py`, `apis/panel_api.py`)
 | Método | Ruta               | Descripción                            |
 |--------|--------------------|----------------------------------------|
-| GET    | `/api/estado`      | Estado del sistema + token CSRF        |
-| POST   | `/api/setup`       | Crear primer usuario (sólo sin usuarios) |
-| POST   | `/api/login`       | Iniciar sesión                         |
+| GET    | `/api/estado`      | Estado del sistema + token CSRF + rol de la sesión |
+| POST   | `/api/setup`       | Crear primer usuario (sólo sin usuarios) → Administrador |
+| POST   | `/api/login`       | Iniciar sesión (403 `CUENTA_PENDIENTE` / `CUENTA_INACTIVA`) |
+| POST   | `/api/registro`    | Crear cuenta `{nombre, usuario, email, password, password2, rol_solicitado?}` → 201; 422/409 con `campos` |
+| GET    | `/api/roles`       | Roles que se pueden solicitar al registrarse |
 | POST   | `/api/logout`      | Cerrar sesión                          |
-| GET    | `/api/panel`       | KPIs reales + módulos                  |
+| GET    | `/api/panel`       | KPIs reales + módulos + rol            |
 | GET    | `/api/modulo/:nom` | Placeholder de módulos no implementados (configuración) |
+
+### Usuarios y roles — sólo Administrador (`apis/usuarios_api.py`)
+| Método | Ruta                          | Descripción |
+|--------|-------------------------------|-------------|
+| GET    | `/api/usuarios`               | Listar cuentas (pendientes primero) |
+| GET    | `/api/usuarios/roles`         | Catálogo completo de roles |
+| PUT    | `/api/usuarios/:id/rol`       | `{rol}` asigna el rol y activa la cuenta |
+| PUT    | `/api/usuarios/:id/estado`    | `{estado: activo\|inactivo}` |
+
+**Reglas de rol** (`services/usuarios_service.py`): la primera cuenta (setup o primer registro) es
+Administrador activo; las cuentas creadas después quedan `pendiente` y sin rol hasta
+que un Administrador les asigna uno (gerente, cajero, almacenista, contador o
+administrador). Nadie puede cambiar su propio rol o estado. La migración
+`usuarios_repository.migrar_usuarios()` añade `rol`, `rol_solicitado`, `estado` y `email`
+a `usuarios`; las cuentas que ya existían quedan como Administrador activo.
 
 ### Ventas (RF-05)
 | Método | Ruta                       | Descripción |
@@ -127,62 +148,138 @@ Todos excepto `estado`, `setup` y `login` exigen sesión. POST/PUT/DELETE exigen
 | GET    | `/api/clientes/:id/saldo`         | Saldo pendiente y ventas pendientes |
 | GET/POST | `/api/clientes/:id/pagos`       | Listar / registrar abono `{monto, metodo_pago, venta_id?, notas?}` |
 
+## Estructura por capas
+
+Patrón de HaruNikkeiApp_Backend adaptado a Flask: **API → service → repository**.
+
+- **apis/**: blueprints HTTP. Leen la petición, validan con `schemas/` y llaman a
+  `services/`. Nunca consultan la BD.
+- **services/**: reglas de negocio. Abren la transacción (`transaccion()`) y llaman
+  a `repository/`.
+- **repository/**: el único lugar que ejecuta SQL. `base_repository.py` es el único
+  módulo que conoce el driver `psycopg2`.
+- **schemas/**: validación de entradas y catálogos de valores. Sin acceso a la BD.
+- **security/**: sesión requerida, roles, CSRF, rate limiting y traducción de errores.
+
+Los errores de negocio se lanzan como `ValueError` (→ 422) o `LookupError` (→ 404).
+`security/errors.responder()` los convierte en respuesta JSON; cualquier otra
+excepción devuelve 500 y queda en el log. `transaccion()` hace COMMIT si el bloque
+termina bien y ROLLBACK ante cualquier excepción.
+
+```
+backend/
+  app.py                 Lanzador mínimo (python app.py / iniciar.bat)
+  .env.example           Variables de entorno de ejemplo
+  data/secret_key        Clave de sesión (se genera sola; no se versiona)
+  src/
+    main.py              App Flask: configuración, CORS, CSRF, teardown, blueprints, init_db()
+    apis/                Blueprints HTTP
+    services/            Lógica de negocio
+    repository/          SQL (PostgreSQL)
+    schemas/             Validación y catálogos
+    security/            Acceso, CSRF, rate limiting, errores
+```
+
 ## Archivos por responsabilidad
 
-| Archivo | Responsabilidad |
-|---------|-----------------|
-| `app.py`, `auth.py`, `db.py` | Arranque, seguridad (CSRF, sesión, rate limit), conexión por request (`flask.g`) |
-| `serializacion_json.py` | Decimal/fecha → JSON (compartido) |
-| `validaciones_comunes.py` | Validadores primitivos (número, entero, largo, contacto, RUC, fecha) |
-| `fechas_periodo.py` | Zona horaria del negocio, día local y lectura de `?desde=&hasta=` |
-| `rutas_utilidades.py` | Manejo uniforme de errores + rollback, lectura de `?query` |
-| `panel_indicadores.py` | KPIs del panel |
-| `ventas_*.py` | RF-05 (ver docstrings) |
-| `productos_modelo.py` | Tablas `categorias`, `productos_stock_minimo` |
-| `productos_validaciones.py` | Validación de nombre, precio, stock, categoría, código |
-| `productos_registro.py` / `_consulta.py` / `_actualizacion.py` / `_eliminacion.py` | CRUD de productos |
-| `productos_categorias.py` | Categorías |
-| `productos_stock_minimo.py` | Umbral propio por producto |
-| `inventario_modelo.py` | Tablas `movimientos_inventario`, `inventario_parametros` |
-| `inventario_movimientos.py` | Único punto que modifica `productos.stock` + kardex |
-| `inventario_alertas.py` | Detección de stock bajo y umbral global |
-| `inventario_validaciones.py` | Validación de movimientos manuales y umbral |
-| `inventario_rutas.py` | Endpoints de productos, categorías e inventario |
-| `proveedores_modelo.py` | Tabla `proveedores` |
-| `proveedores_validaciones.py` | Validación de razón social, RUC, contacto, días de crédito |
-| `proveedores_registro.py` | Alta y edición de proveedores |
-| `proveedores_consulta.py` | Listado, ficha con saldo e historial |
-| `proveedores_eliminacion.py` | Baja lógica (sin deuda ni órdenes abiertas) y reactivación |
-| `proveedores_compras.py` | Vínculo compra ↔ proveedor/orden y condición de pago (→ cuentas por pagar) |
-| `proveedores_rutas.py` | Endpoints de proveedores |
-| `compras_modelo.py` | Tablas `ordenes_compra`, `detalle_ordenes_compra`, `recepciones_compra` (+ `compras`, `detalle_compras`) |
-| `compras_validaciones.py` | Validación de compras directas, órdenes y recepciones |
-| `compras_actualizacion_inventario.py` | Único punto que convierte una compra en stock (reusa el kardex) |
-| `compras_registro.py` | Compra directa (sin orden) |
-| `compras_orden.py` | Emitir, editar y cancelar órdenes de compra |
-| `compras_recepcion.py` | Recepción total/parcial de mercancía de una orden |
-| `compras_consulta.py` | Listado/detalle de compras y órdenes |
-| `compras_rutas.py` | Endpoints de compras, órdenes y recepciones |
-| `clientes_modelo.py` | Tablas `clientes`, `ventas_clientes`, `pagos_clientes` |
-| `clientes_validaciones.py` | Validación de datos de contacto y pagos |
-| `clientes_registro.py` / `_consulta.py` / `_actualizacion.py` / `_eliminacion.py` | CRUD + historial de clientes |
-| `clientes_saldo.py` | Cálculo de saldo pendiente y abonos |
-| `clientes_ventas.py` | Integración venta ↔ cliente (RF-05 ↔ RF-07) |
-| `clientes_rutas.py` | Endpoints de clientes |
-| `finanzas_modelo.py` | Tablas `pagos_proveedores`, `movimientos_financieros`, `cajas_diarias` |
-| `finanzas_validaciones.py` | Validación de movimientos, pagos y caja |
-| `finanzas_movimientos.py` | Motor común de flujos (consulta/agrupación) y movimientos manuales |
-| `finanzas_ingresos.py` / `finanzas_egresos.py` | Fuentes de ingresos (ventas, cobros, manuales) y egresos (compras, pagos, manuales) |
-| `finanzas_cuentas_cobrar.py` | Ventas a crédito pendientes con antigüedad |
-| `finanzas_cuentas_pagar.py` | Saldos con proveedores y pagos |
-| `finanzas_balance.py` | Balance del período y serie diaria |
-| `finanzas_caja_diaria.py` | Apertura, arqueo y cierre de caja |
-| `finanzas_caja_bloqueo.py` | Regla: sin movimientos en efectivo en una caja cerrada |
-| `finanzas_rutas.py` | Endpoints de finanzas |
-| `reportes_formato.py` | Estructura común de reportes (resumen + tablas) |
-| `reportes_ventas_periodo.py` / `reportes_productos_mas_vendidos.py` / `reportes_ingresos_vs_egresos.py` / `reportes_estado_inventario.py` | Generadores de cada reporte |
-| `reportes_exportacion_pdf.py` / `reportes_exportacion_excel.py` | Exportación a PDF (fpdf2) y Excel (openpyxl) |
-| `reportes_rutas.py` | Catálogo y generación/descarga de reportes |
+### Entrada y seguridad
+| Archivo | Responsabilidad | Origen |
+|---------|-----------------|--------|
+| `app.py` | Lanzador: `from src.main import app, run` | antes contenía toda la app |
+| `src/main.py` | Crea la app y aplica la configuración: sesión HttpOnly/SameSite=Lax de 8 h, `secret_key` y CORS. Registra `verificar_csrf` en `before_request`, `cerrar_conexion` en `teardown_appcontext` y los 11 blueprints, y ejecuta `init_db()` | `app.py` |
+| `src/security/dependencies.py` | `login_requerido` (401) y `rol_requerido(*roles)` (403; lee el rol de la BD en cada petición) | `auth.py`, `auth_roles.py` |
+| `src/security/csrf.py` | `get_csrf_token`, `verificar_csrf` | `auth_seguridad.py`, `app.py` |
+| `src/security/rate_limit.py` | Login: 5 fallos en 5 min por IP. Registro: 10 solicitudes en 15 min por IP | `auth_seguridad.py` |
+| `src/security/errors.py` | `responder()`: ValueError→422, LookupError→404, otra→500 | `rutas_utilidades.py` |
+
+### APIs (`src/apis/`)
+| Archivo | Rutas | Origen |
+|---------|-------|--------|
+| `api_utilidades.py` | Lectura segura de `?query`, cuerpo JSON y período `?desde=&hasta=` | `rutas_utilidades.py` |
+| `auth_api.py` | `/api/estado`, `/api/setup`, `/api/login`, `/api/registro`, `/api/roles`, `/api/logout` | `auth_rutas.py` |
+| `usuarios_api.py` | `/api/usuarios*` (sólo Administrador) | `usuarios_rutas.py` |
+| `panel_api.py` | `/api/panel`, `/api/modulo/<nombre>` | `app.py` |
+| `ventas_api.py` | `/api/ventas*` | `ventas_rutas.py` |
+| `productos_api.py` | `/api/productos*`, `/api/categorias*` | `inventario_rutas.py` |
+| `inventario_api.py` | `/api/inventario/*` | `inventario_rutas.py` |
+| `clientes_api.py` | `/api/clientes*` | `clientes_rutas.py` |
+| `proveedores_api.py` | `/api/proveedores*` | `proveedores_rutas.py` |
+| `compras_api.py` | `/api/compras*` (compras, órdenes, recepciones) | `compras_rutas.py` |
+| `finanzas_api.py` | `/api/finanzas/*` | `finanzas_rutas.py` |
+| `reportes_api.py` | `/api/reportes*` (JSON, PDF, Excel) | `reportes_rutas.py` |
+
+### Servicios (`src/services/`)
+| Archivo | Responsabilidad | Origen |
+|---------|-----------------|--------|
+| `usuarios_service.py` | Setup, verificación de credenciales y registro (advisory lock, scrypt, regla del primer administrador). Asignación de rol y cambio de estado | `auth_registro.py`, `auth_roles.py`, `auth_rutas.py` |
+| `panel_service.py` | KPIs del panel y módulos visibles según el rol | `panel_indicadores.py`, `app.py` |
+| `ventas_service.py` | Cálculos, validación de stock, registro y anulación de ventas | `ventas_*.py` |
+| `productos_service.py` | CRUD de productos, categorías y stock mínimo | `productos_*.py` |
+| `inventario_service.py` | Único punto que modifica `productos.stock` (kardex). Alertas y umbral | `inventario_*.py` |
+| `clientes_service.py` | CRUD de clientes, saldo, abonos y vínculo venta↔cliente | `clientes_*.py` |
+| `proveedores_service.py` | CRUD de proveedores, saldo e historial | `proveedores_*.py` |
+| `compras_service.py` | Compras directas, órdenes y recepción (total o parcial) con entrada de stock | `compras_*.py` |
+| `finanzas_service.py` | Ingresos, egresos, cuentas por cobrar y por pagar, balance, caja diaria y su bloqueo | `finanzas_*.py` |
+| `periodo_service.py` | Día local y resolución del período consultado | `fechas_periodo.py` |
+| `reportes_service.py` | Generación de los 4 reportes y elección del exportador | `reportes_*.py` |
+| `exportacion_pdf_service.py` / `exportacion_excel_service.py` | Exportación a PDF (fpdf2) y Excel (openpyxl) | `reportes_exportacion_*.py` |
+
+### Repositorios (`src/repository/`)
+| Archivo | Tablas / responsabilidad | Origen |
+|---------|--------------------------|--------|
+| `base_repository.py` | Conexión por petición en `flask.g`, `cerrar_conexion`, `nueva_conexion` (DDL), `cursor()`, `transaccion()`, `ErrorDuplicado` y conversión de filas a JSON | `db.py`, `serializacion_json.py` |
+| `usuarios_repository.py` | `usuarios`: creación, migración de roles, consultas y escrituras | `app.init_db`, `auth_modelo.py`, `auth_*` |
+| `panel_repository.py` | Conteos de los KPIs propios del panel | `panel_indicadores.py` |
+| `ventas_repository.py` | `ventas`, `detalle_ventas` | `ventas_modelo.py` y otros |
+| `productos_repository.py` | `productos`, `categorias`, `productos_stock_minimo` | `productos_*.py` |
+| `inventario_repository.py` | `movimientos_inventario`, `inventario_parametros` | `inventario_*.py` |
+| `clientes_repository.py` | `clientes`, `ventas_clientes`, `pagos_clientes` | `clientes_*.py` |
+| `proveedores_repository.py` | `proveedores` | `proveedores_*.py` |
+| `compras_repository.py` | `compras`, `detalle_compras`, `ordenes_compra`, `detalle_ordenes_compra`, `recepciones_compra` | `compras_*.py` |
+| `finanzas_repository.py` | `pagos_proveedores`, `movimientos_financieros`, `cajas_diarias`, flujos y saldos | `finanzas_*.py` |
+| `fechas_repository.py` | Zona horaria del negocio y fecha local en SQL | `fechas_periodo.py` |
+| `reportes_repository.py` | Consultas agregadas de los reportes | `reportes_*.py` |
+
+### Schemas (`src/schemas/`)
+| Archivo | Responsabilidad | Origen |
+|---------|-----------------|--------|
+| `comun_schema.py` | Validadores primitivos: número, entero, largo, contacto, RUC, fecha | `validaciones_comunes.py` |
+| `usuario_schema.py` | Roles y estados de cuenta. Validación de setup, login y registro | `auth_roles.py`, `auth_validaciones_registro.py` |
+| `panel_schema.py` | Catálogo de módulos de navegación | `app.py` |
+| `venta_schema.py` | Métodos y condiciones de pago, validación de ventas y del cliente de una venta | `ventas_*.py`, `clientes_ventas.py` |
+| `producto_schema.py`, `inventario_schema.py`, `cliente_schema.py`, `proveedor_schema.py`, `compra_schema.py`, `finanzas_schema.py` | Validaciones y catálogos de cada dominio | `*_validaciones.py` |
+| `periodo_schema.py` | Validación de `?desde=&hasta=` (máximo 3 años) | `fechas_periodo.py` |
+| `reporte_schema.py` | Estructura común de reportes, formatos y catálogo | `reportes_formato.py` |
+
+## Guía de ejecución y prueba
+
+1. **Instalar dependencias:** `cd backend && python -m pip install -r requirements.txt`.
+2. **Configurar:** copia `.env.example` como `.env` y rellena `DATABASE_URL`.
+3. **Arrancar el backend:** `python app.py`. Debe responder en http://127.0.0.1:5000/api/estado
+   con `{"tiene_usuarios": …, "csrf_token": …}`.
+4. **Arrancar el frontend:** `cd frontend && npm start`. Se abre en http://localhost:4200,
+   que debe coincidir con `FRONTEND_ORIGIN`.
+5. **Prueba manual mínima:**
+   1. Setup del primer usuario (o login si ya existe).
+   2. El panel muestra los KPIs.
+   3. Crea un producto y registra una entrada de inventario.
+   4. Registra un cliente, un proveedor y una compra.
+   5. Registra una venta a crédito y un abono del cliente.
+   6. Abre la caja, registra un egreso y cierra la caja.
+   7. Descarga un reporte en PDF y otro en Excel.
+   8. Registra una cuenta desde «Crear cuenta» y apruébala desde «Usuarios y roles».
+   9. Abre Configuración: debe mostrar «próximamente».
+6. **Comprobaciones de seguridad:**
+   - Un POST sin la cabecera `X-CSRF-Token` devuelve 400.
+   - Las rutas protegidas sin sesión devuelven 401.
+   - Seis logins fallidos seguidos devuelven 429.
+   - La cookie `session` es HttpOnly y SameSite=Lax.
+
+La refactorización se verificó con un escenario automático. Recorrió todos los
+endpoints (auth, usuarios, panel, productos, inventario, clientes, proveedores,
+compras, ventas, finanzas y reportes JSON/PDF/Excel) contra el backend anterior y
+contra el nuevo, sobre un PostgreSQL local vacío. Las respuestas y el estado final
+de la BD coincidieron.
 
 ## Flujo CSRF
 

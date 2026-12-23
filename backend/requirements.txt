@@ -1,7 +1,8 @@
-flask>=3.0
-flask-cors>=4.0
-werkzeug>=3.0
-psycopg2-binary>=2.9
-python-dotenv>=1.0
-openpyxl>=3.1
-fpdf2>=2.7
+# Backend Flask (punto de entrada: src/main.py, lanzador: app.py)
+flask>=3.0            # framework web (blueprints en src/apis)
+flask-cors>=4.0       # CORS con credenciales para el frontend Angular
+werkzeug>=3.0         # hash de contraseñas (scrypt)
+psycopg2-binary>=2.9  # driver PostgreSQL/Neon (sólo lo usa src/repository)
+python-dotenv>=1.0    # carga backend/.env
+openpyxl>=3.1         # exportación de reportes a Excel
+fpdf2>=2.7            # exportación de reportes a PDF
